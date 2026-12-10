@@ -1267,14 +1267,17 @@ function cdInit(){if(!PROPS.cds)PROPS.cds=[];while(PROPS.cds.length<6)PROPS.cds.
 function cdEnd(){for(const c of PROPS.cds||[]){unhold(c.G,1);if(c.G.parent!==scene)scene.attach(c.G);c.G.visible=false;c.st=0}}
 function fCd(T,k,v,f){propsInit();pose3D(k);pose3D(v);holdFrame();drops3Step();
  if(!PROPS.cds)PROPS.cds=[];const CD=PROPS.cds,mid=(k.x+v.x)/2,I=restInfo(v),U=v.rig.m.userData.u;
- const STAND=P({h:590,t:-2,hd:6,tw:20,n:[45,235],f:[35,245],nl:[-330,0,0],fl:[260,0,0]}),TH=[[44,'R','spine',0],[66,'L','uL',0],[86,'R','tR',0],[104,'L','hips',0],[120,'R','uR',0],[176,'L','neck',1]];
+ const STAND=P({h:590,t:-2,hd:6,tw:20,n:[45,235],f:[35,245],nl:[-330,0,0],fl:[260,0,0]}),TH=[[50,'R','spine',0],[76,'L','uL',0],[102,'R','tR',0],[126,'L','hips',0],[150,'R','uR',0],[196,'L','neck',1]];
  if(T===1){cdEnd();while(CD.length<TH.length)CD.push({G:cdMake()});CD.forEach(c=>{if(OGG.cd&&!c.G.userData.ogg)fitOgg(c.G,'cd',{k:1});c.st=0});v.fpose=DAZE();v.fk=.2;k.fpose=STAND;k.fk=.15;CUT(mid,330,1.1,{yaw:-f*.12,dol:.001})}
- if(T<=20)k.x+=(v.x-f*430-k.x)*.15;
+ if(T<=24)k.x+=(v.x-f*430-k.x)*.15;
  const sdOf=s=>k.f>0?s:(s==='R'?'L':'R');
  TH.forEach(([t0,s,bone,last],i)=>{const c=CD[i],sd=sdOf(s),n=sd===nearS(k)?'n':'f';
   // mano in tasca, il CD esce, carica, lancio
-  if(T===t0-22){const o={h:586,t:0,hd:4,tw:10,n:[45,235],f:[35,245],nl:[-330,0,0],fl:[260,0,0]};o[n]=[60,215];k.fpose=P(o);k.fk=.35;sfx('stoffa')}
-  if(T===t0-14){c.G.visible=true;c.h=hold(c.G,k,sd,{dir:()=>new THREE.Vector3(-f*.3,1,.2),rh:1.6,gy:-21,len:0});const o={h:586,t:-4,hd:4,tw:-30,n:[45,235],f:[35,245],nl:[-330,0,0],fl:[260,0,0]};o[n]=[-80,-60];k.fpose=P(o);k.fk=.3}
+  if(T===t0-24){const o={h:580,t:8,hd:-6,tw:10,n:[45,235],f:[35,245],nl:[-330,0,0],fl:[260,0,0]};o[n]=[80,305];k.fpose=P(o);k.fk=.35}
+  if(T===t0-17){c.G.visible=true;c.G.scale.setScalar(.45);c.h=hold(c.G,k,sd,{dir:()=>new THREE.Vector3(f*.15,-1,.25),rh:1.6,gy:-21,len:0});sfx('stoffa')}
+  if(T>t0-17&&T<t0-12)c.G.scale.setScalar(Math.min(1,c.G.scale.x+.14));
+  if(T===t0-12){c.G.scale.setScalar(1);unhold(c.G,1);c.h=hold(c.G,k,sd,{dir:()=>new THREE.Vector3(-f*.3,1,.2),rh:1.6,gy:-21,len:0});const o={h:586,t:0,hd:4,tw:-10,n:[45,235],f:[35,245],nl:[-330,0,0],fl:[260,0,0]};o[n]=[170,60];k.fpose=P(o);k.fk=.4}
+  if(T===t0-7){const o={h:584,t:-4,hd:4,tw:-45,x:-8,n:[45,235],f:[35,245],nl:[-330,0,0],fl:[260,0,0]};o[n]=[110,-30];k.fpose=P(o);k.fk=.45}
   if(T===t0-3){const o={h:580,t:8,hd:6,tw:60,x:14,n:[45,235],f:[35,245],nl:[-360,0,0],fl:[290,0,0]};o[n]=[440,-100];k.fpose=P(o);k.fk=.75;sfx(last?'whoosh':'swingL')}
   if(T===t0){unhold(c.G,1);c.G.visible=true;const p0=c.G.position.clone();let tg;
    if(last)tg=V3(bonePos(v,'neck')).add(new THREE.Vector3(-f*6,4,6));else{tg=V3(bonePos(v,bone));if(bone==='spine')tg.y+=40;tg.add(new THREE.Vector3(-f*30,(Math.random()-.5)*14,14))}
@@ -1292,13 +1295,13 @@ function fCd(T,k,v,f){propsInit();pose3D(k);pose3D(v);holdFrame();drops3Step();
      jet({src:()=>G2v(V3(bonePos(v,'neck'))),ang:()=>-Math.PI/2+f*.2,life:140,rate:13,sp:16,r:2,spread:.1});c.st=3;c.v=c.tg.clone().sub(c.p0).normalize().multiplyScalar(22);
      CUT(v.x,360,1.15,{yaw:-f*.2,pitch:-.05,dol:.001})}}}
   if(c.st===3){c.G.position.add(c.v);c.v.y-=.4;c.G.rotateZ(.9);if(c.G.position.y<5){c.st=4;c.G.position.y=5;c.G.visible=true}}});
- if(T>=124&&T<170&&!v.noHead){v.fpose.n=[150+Math.sin(T*1.1)*30,140+Math.cos(T*.9)*30];v.x+=Math.sin(T*1.7)*1.2;if(T%14===0)sfx('ahi')}
- if(T===140){CUT(v.x-f*20,330,1.35,{yaw:-f*.4,fov:32,dol:.0012})}
- if(T===150){k.fpose=P({h:590,t:-2,hd:-6,tw:0,n:[45,235],f:[35,245],nl:[-330,0,0],fl:[260,0,0]});k.fk=.2;sottot('«Ultimo pezzo.»',90)}
- if(T===190)slowN=1;
- if(T>=196&&T<210){v.fpose=P({h:640,t:6,hd:0,tw:0,n:[140,80],f:[120,90],nl:[-160,0,0],fl:[130,0,0]});v.fk=.08}
- if(T>=210){v.fpose=null;v.fclip={c:'morto',f:Math.min(71,(T-210)*1.1),b:T<212?14:6};if(T===236){sfx('thud');pool(v.x,150)}}
- if(T===250){CUT(k.x+f*40,330,1.2,{yaw:-f*.15,dol:.001});k.fpose=P({h:600,t:-4,hd:-10,tw:-10,n:[60,-300],f:[40,240],nl:[-330,0,0],fl:[260,0,0]});k.fk=.2;say('ACCOPPALO',420)}
- if(T===330)endWin(k)}
+ if(T>=150&&T<194&&!v.noHead){v.fpose.n=[150+Math.sin(T*1.1)*30,140+Math.cos(T*.9)*30];v.x+=Math.sin(T*1.7)*1.2;if(T%14===0)sfx('ahi')}
+ if(T===166){CUT(v.x-f*20,330,1.35,{yaw:-f*.4,fov:32,dol:.0012})}
+ if(T===160)sottot('«Ultimo pezzo.»',90);
+ if(T===214)slowN=1;
+ if(T>=222&&T<236){v.fpose=P({h:640,t:6,hd:0,tw:0,n:[140,80],f:[120,90],nl:[-160,0,0],fl:[130,0,0]});v.fk=.08}
+ if(T>=236){v.fpose=null;v.fclip={c:'morto',f:Math.min(71,(T-236)*1.1),b:T<238?14:6};if(T===262){sfx('thud');pool(v.x,150)}}
+ if(T===276){CUT(k.x+f*40,330,1.2,{yaw:-f*.15,dol:.001});k.fpose=P({h:600,t:-4,hd:-10,tw:-10,n:[60,-300],f:[40,240],nl:[-330,0,0],fl:[260,0,0]});k.fk=.2;say('ACCOPPALO',420)}
+ if(T===356)endWin(k)}
 const FATF_EXTRA={ultimate:fUltimate,banconota:fBanconota,cd:fCd,mine:fMine,magic:fMagic,pray:fPray,scream:fScream,burp:fBurp,bottle:fBottle,half:fSplit,film:fFilm,acid:fAcid,police:fPolice,disco:fDisco,eyes:fEyes,heart:fHeart2,belly:fBelly,syringe:fSyringe,gun:fGun,alpen:fAlpen,lightning:fLightning,fire:fAce,camper:fCamper};
 const FAT_INFO={lightning:["Lorenzo","Aiuto dall'alto"],banconota:["Mattityahu","Venti euro"],cd:["SlimAlex","Masterizzato"],ultimate:["Lorenzo (Ultimate)","Fuoricampo"],belly:["Matteo","Smile"],film:["Mattia","Ciak! Si gira"],camper:["Cholo","Trap phone"],disco:["Sena","La festa è finita"],gun:["Difo","La mano de Difos"],bottle:["Zio Massimo","Dieta del campione"],syringe:["Gabriele","Trattamento speciale"],police:["Biagio","Il cantante"],alpen:["Simba","Lungo e duro"],scream:["Mario","Il mio canto libero"],burp:["Peppone","Mi sto solo scaldando"],acid:["Alessio","Piccolo chimico"],head:["Mastro","Testa sulle spalle"],half:["Perna","Et voilà"],fire:["Giupy","Asso nella manica"],magic:["Simone","Magia!"],mine:["Lillo","Sottoterra"],pray:["Tano","Tutti devoti"]};

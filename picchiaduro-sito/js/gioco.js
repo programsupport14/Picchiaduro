@@ -113,6 +113,7 @@ const STC={jab:6,combo:7,cross:10,kick:12,sweep:10,special:14,spartan:22,spazzat
 function stamina(c){if(c.stw>0)c.stw--;else if(c.st<STMAX)c.st=Math.min(STMAX,c.st+.42);if(c.tired>0)c.tired--}
 function act(c,id){if(state!=='fight'||c.ko||c.gone||c.bstun>0||c.hstop>0)return false;if(id==='kick'&&c.crouch&&c.y===0&&!c.m)id='sweep';if(c.y<0){if(id==='sweep'||id==='spazzata'||id==='flykick')id='kick';else if(id==='combo')id='jab'}
  if(busy(c)&&!canCancel(c,id)&&!(id==='combo'&&c.m==='jab'&&c.t>=5))return false;
+ {const mv=c.y===0?c.vx*c.f:0;c.carry=mv>3?Math.min(9.5,mv)*(c.run||c.fdash>0?.92:.75):0}
  if(mode!=='train'&&c.st!=null){const k=STC[id]||0,cost=k*(c.lastM===id&&tick-c.lastT<50?1.5:1);if(cost>0){if(c.st<cost){if(!(c.tired>0))c.tired=24;return false}c.st-=cost;c.stw=20;c.lastM=id;c.lastT=tick}}
  start(c,id);sfx(id==='jab'||id==='combo'?'swing':'swingH');return true}
 // sangue che cola dal viso dopo i colpi alla testa e sudore che gocciola quando si è stanchi (solo grafica)
@@ -136,7 +137,11 @@ function update(c,o){const i=c.inp,BS=c.bstun>0;c.flash=Math.max(0,c.flash-1);if
   if(!air){c.vx=0;const fw=c.pfw,bk=c.pbk;if(c.dreq&&!(c.dash>0)&&!(c.fdash>0)&&!c.crouch&&!c.block){c.dash=13;c.dashT=tick}if(c.ffw&&!(c.dash>0)&&!(c.fdash>0)&&!c.crouch&&!c.block){c.fdash=10;c.dashT=tick}c.ffw=0;
    if(c.dash>0){c.dash--;c.vx=-c.f*(4+c.dash*.95);c.block=false}else if(c.fdash>0){c.fdash--;c.vx=c.f*(5+c.fdash*1.3);c.block=false}else if(!c.crouch&&!c.block){if(fw)c.vx=c.f*(c.run?9.2:5.2);else if(bk)c.vx=-c.f*4.2}
    if(i.up&&!c.block&&!(c.dash>0)&&!(c.fdash>0)){c.vy=-16.5;c.vx=fw?c.f*(c.run?8.8:6.6):bk?-c.f*6:0}}}
- else if(c.y===0&&!c.ko)c.vx*=.74;else if(c.ko&&c.y===0)c.vx*=.88;
+ // slancio: un colpo partito camminando o correndo in avanti si porta dietro la velocità (si attacca avanzando, invece di fermarsi di colpo);
+ // tenendo avanti durante la preparazione del colpo si avanza ancora un poco. Solo per i colpi, non per i colpi subiti.
+ else if(c.y===0&&!c.ko){const M=c.m&&MOVES[c.m],off=M&&M.hit&&c.m!=='hurt'&&c.m!=='stagger'&&c.m!=='ko'&&c.m!=='dizzy',far=(o.x-c.x)*c.f>170;
+  if(off&&far&&(c.carry>.6||(c.pfw&&c.t<M.hit.from))){c.vx=c.f*Math.max(c.carry||0,c.pfw&&c.t<M.hit.from?2.8:0);c.carry=(c.carry||0)*.88}else{c.carry=0;c.vx*=.74}}
+ else if(c.ko&&c.y===0)c.vx*=.88;
  c.x+=c.vx;if(c.y<0||c.vy<0){c.vy+=.82;c.y+=c.vy;if(c.y>=0){c.y=0;c.vy=0;c.vx=0}}
  c.x=Math.max(90,Math.min(AW-90,c.x));if(!c.ko&&!o.ko&&!c.gone&&!o.gone)c.x=Math.max(o.x-860,Math.min(o.x+860,c.x));
  let target,kfp=null;
