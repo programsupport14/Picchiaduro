@@ -334,11 +334,22 @@
    "normali": false,
    "ritratto": "ritratto.jpg",
    "figura": "figura.webp",
+   "accoppalo": "banconota",
    "ritratto_centro": [
     43.9,
     56.3
    ],
    "ritratto_zoom": 2.23
+  },
+  {
+   "id": "slimalex",
+   "nome": "SlimAlex",
+   "cartella": "slimalex",
+   "tipo": "glb",
+   "normali": false,
+   "ritratto": "ritratto.jpg",
+   "figura": "figura.webp",
+   "accoppalo": "cd"
   }
  ]
 }

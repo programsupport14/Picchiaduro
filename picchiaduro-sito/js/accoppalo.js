@@ -71,7 +71,7 @@ function restW(v,which,qx,qy,out){const I=restInfo(v);if(!I)return null;const a=
 // ---------- oggetti di scena ----------
 // ---------- oggetti GLB forniti (oggetti/<nome>.js, base64): caricati una volta sola e messi al posto dei pezzi disegnati, con le stesse misure,
 // così le prese già calibrate (mani, distanze) restano valide. Se un file non arriva resta l'oggetto disegnato. Solo grafica.
-const OGG={},OGGP={},OGGK={heart:['cuore'],ultimate:['cuore','spina'],magic:['waifu'],pray:['statua'],scream:['microfono'],burp:['birra'],bottle:['bottiglia'],syringe:['siringa'],camper:['telefono','camper'],police:['telefono'],disco:['telefono','palla'],head:['spina'],half:['intestino']};
+const OGG={},OGGP={},OGGK={heart:['cuore'],banconota:['banconota'],cd:['cd'],ultimate:['cuore','spina'],magic:['waifu'],pray:['statua'],scream:['microfono'],burp:['birra'],bottle:['bottiglia'],syringe:['siringa'],camper:['telefono','camper'],police:['telefono'],disco:['telefono','palla'],head:['spina'],half:['intestino']};
 function loadOgg(n){if(OGGP[n])return OGGP[n];return OGGP[n]=(async()=>{try{const r=await fetch('oggetti/'+n+'.js');if(!r.ok)throw new Error(r.status);const t=await r.text(),a=t.indexOf("='")+2,b=t.lastIndexOf("'"),u=b64bytes(t.slice(a,b));
   const gl=await new Promise((ok,ko)=>gltfLoader().parse(u.buffer,'oggetti/',ok,ko)),s=gl.scene;s.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;const m=o.material;if(m&&window.ENVTEX&&!m.envMap){m.envMap=ENVTEX;m.envMapIntensity=.75}}});OGG[n]=s;return s}catch(e){console.warn('oggetto non caricato',n,e);return null}})()}
 function oggPrep(kind){return Promise.all((OGGK[kind]||[]).concat('mano').map(loadOgg))}// la mano modellata delle prese serve a tutti
@@ -86,7 +86,7 @@ function oggApply(){if(PROPS.waifu)fitOgg(PROPS.waifu,'waifu',{k:1});if(typeof h
 let FPF=0;function fatPrefetch(kind){clearTimeout(FPF);FPF=setTimeout(()=>{try{oggPrep(kind);const own=ROSTER.find(e=>e&&e.id&&!e.bloccato&&e.accoppalo===kind);if(own&&typeof loadModel==='function')loadModel(own.id).catch(()=>{});else{const cf=typeof cosFat==='function'&&cosFat(kind);if(cf&&typeof loadModel==='function')loadModel(cf[0].id,null,cf[1].id).catch(()=>{})}}catch(e){}},220)}
 // mentre è a schermo ACCOPPALO! (l'avversario barcolla) si prepara già la mossa: oggetti, copie per i pezzi tagliati, effetti video e shader.
 // Così quando parte non c'è attesa né scatto. Una volta per partita e per lottatore.
-async function fatPrep(k,v,kind0,force){try{const kind=kind0||(typeof persFat==='function'&&persFat(k))||'heart';await oggPrep(kind);if(kind==='burp'||kind==='scream')await muscLoad();if(kind==='lightning')await skelLoad();if(kind==='police'){try{await loadVolante()}catch(x){}}propsInit();if(kind==='police'&&PROPS.pc)for(const c of PROPS.pc)volanteReady(c);oggApply();if(typeof fire3Init==='function')fire3Init();for(const f of[arcsInit,airInit,drops3Init,bottleInit,prayInit,magicInit,mineInit])try{f()}catch(x){}
+async function fatPrep(k,v,kind0,force){try{const kind=kind0||(typeof persFat==='function'&&persFat(k))||'heart';await oggPrep(kind);if(kind==='burp'||kind==='scream')await muscLoad();if(kind==='lightning')await skelLoad();if(kind==='police'){try{await loadVolante()}catch(x){}}propsInit();if(kind==='police'&&PROPS.pc)for(const c of PROPS.pc)volanteReady(c);oggApply();if(typeof fire3Init==='function')fire3Init();for(const f of[arcsInit,airInit,drops3Init,bottleInit,prayInit,magicInit,mineInit,bnInit,cdInit])try{f()}catch(x){}
   PREP.hands=[];// le mani che stringono gli oggetti si costruiscono adesso (pesano: superficie calcolata), una per volta, non a metà mossa
   try{const fn=typeof FATF_EXTRA!=='undefined'&&FATF_EXTRA[kind];if(fn){let src=String(fn);for(const m of new Set([...src.matchAll(/\b([a-zA-Z_]\w{2,})\(/g)].map(x=>x[1])))if(m!=='hold'&&typeof window[m]==='function'&&window[m]!==fn&&/\bhold\(/.test(String(window[m])))src+=String(window[m]);const rs=new Set([...src.matchAll(/rh:([0-9.]+)/g)].map(m=>+m[1]));if(/hold\(/.test(src))rs.add(4.3);for(const r of rs)for(const sd of['L','R']){PREP.hands.push(handFor(sd,r));await new Promise(ok=>setTimeout(ok,0))}}}catch(x){}void v.rig.pool;if(typeof postInit==='function'&&!window.__noPost)postInit();if(state!=='finish'&&!force)return;
   // tutto ciò che la mossa può accendere (oggetti, copie per i pezzi tagliati, testa, organi, luci) si accende per un istante, si compila e si rispegne.
@@ -145,7 +145,7 @@ function buildCamper(){const G=new THREE.Group(),B=new THREE.Group(),white=mat(0
  for(const lz of[-22,22])cyl(2.4,190,chrome,-276,180,lz,'y');for(let i=0;i<5;i++)cyl(2,44,chrome,-276,110+i*36,0,'z');                            // scaletta
  cyl(30,10,rub,-282,170,-60,'x');cyl(14,11,chrome,-283,170,-60,'x');                                                                             // ruota di scorta
  G.add(B);G.userData.body=B;G.scale.setScalar(1.7);G.traverse(o=>{if(o.isMesh)o.frustumCulled=false});return G}
-function propsHide(){arcsHide();if(PROPS.uP){if(typeof heldHead!=='undefined'&&heldHead&&typeof heldSpine!=='undefined'){heldHead.add(heldSpine);heldSpine.position.set(0,0,0);heldSpine.rotation.set(0,0,0);heldSpine.visible=false}PROPS.uP=null}PROPS.uFly=null;PROPS.uSw=0;PROPS.uDrop=null;if(typeof mineEnd==='function')mineEnd();PROPS.land=0;PROPS.mx=null;if(PROPS.waifu){PROPS.waifu.visible=false;if(PROPS.wv){PROPS.wv.rig.G.visible=true;PROPS.wv.rig.setVis(true);PROPS.wv=null}}if(PROPS.mring){PROPS.mring.visible=false;PROPS.mcol.visible=false}if(PROPS.statua){PROPS.statua.visible=false;PROPS.sf=null}if(PROPS.raggio)PROPS.raggio.visible=false;if(PROPS.bpool)PROPS.bpool.visible=false;PROPS.sq=0;if(typeof p1!=='undefined'&&p1){p1.squash=0;p2.squash=0}if(PROPS.mic){PROPS.mic.visible=false;PROPS.mf=null}if(typeof SKX!=='undefined'&&SKX.R&&SKX.R.G.parent){SKX.R.setVis(false);parkRig(SKX.R)}drops3Clear();airHide();if(PROPS.can){PROPS.can.visible=false;PROPS.can.scale.set(1,1,1);PROPS.cf=null;if(OGG.birra)canFit(PROPS.can)}if(typeof victim!=='undefined')unflay(victim);if(typeof p1!=='undefined'&&p1){unflay(p1);unflay(p2);p1.swell=p2.swell=0}if(PROPS.bottle){PROPS.bottle.visible=false;PROPS.bt=null}if(PROPS.cig){PROPS.cig.visible=false;PROPS.cg=null}for(const c of[p1,p2])if(c){c.glow=0;c.fclip=null;c.yawO=null;c.zO=0};SUB.t='';xray(null);for(let i=HOLD.length-1;i>=0;i--)unhold(HOLD[i].obj);if(typeof KNIFE!=='undefined'&&KNIFE)KNIFE.visible=false;if(PROPS.film){PROPS.film.visible=false;PROPS.reel.visible=false}if(PROPS.sp&&PROPS.sp.gut)PROPS.sp.gut.visible=false;ARMIK.length=0;FTWIST.length=0;if(!PROPS.ok)return;for(const k of['syr','alp','gun','tracer','phone','camper','shadow','heart','tube'])PROPS[k].visible=false;for(const c of PROPS.pc){c.visible=false;volanteFlash(c,0,0)}PROPS.disco.visible=false;for(const l of PROPS.disco.userData.L)l.intensity=0;PROPS.eh=null;try{window.speechSynthesis&&speechSynthesis.cancel()}catch(e){}if(PROPS.ps)PROPS.ps.sir=0;for(const r of RIG){const u=r.m.userData.u;if(u&&u.uMeltK)u.uMeltK.value=0;r.G.position.z=0}for(const m of PROPS.alpMats)m.clippingPlanes=null;for(const k in PROPS.hands||{})PROPS.hands[k].visible=false;PROPS.ah=PROPS.ah2=PROPS.ph=PROPS.kh=PROPS.sh=PROPS.hh=null;for(const s of PROPS.bolt.segs){s[0].visible=s[1].visible=false}PROPS.boltL.intensity=0;PROPS.gunL.intensity=0;stormK=0;
+function propsHide(){arcsHide();if(PROPS.uP){if(typeof heldHead!=='undefined'&&heldHead&&typeof heldSpine!=='undefined'){heldHead.add(heldSpine);heldSpine.position.set(0,0,0);heldSpine.rotation.set(0,0,0);heldSpine.visible=false}PROPS.uP=null}PROPS.uFly=null;PROPS.uSw=0;PROPS.uDrop=null;if(typeof bnEnd==='function'){bnEnd();cdEnd()}if(typeof mineEnd==='function')mineEnd();PROPS.land=0;PROPS.mx=null;if(PROPS.waifu){PROPS.waifu.visible=false;if(PROPS.wv){PROPS.wv.rig.G.visible=true;PROPS.wv.rig.setVis(true);PROPS.wv=null}}if(PROPS.mring){PROPS.mring.visible=false;PROPS.mcol.visible=false}if(PROPS.statua){PROPS.statua.visible=false;PROPS.sf=null}if(PROPS.raggio)PROPS.raggio.visible=false;if(PROPS.bpool)PROPS.bpool.visible=false;PROPS.sq=0;if(typeof p1!=='undefined'&&p1){p1.squash=0;p2.squash=0}if(PROPS.mic){PROPS.mic.visible=false;PROPS.mf=null}if(typeof SKX!=='undefined'&&SKX.R&&SKX.R.G.parent){SKX.R.setVis(false);parkRig(SKX.R)}drops3Clear();airHide();if(PROPS.can){PROPS.can.visible=false;PROPS.can.scale.set(1,1,1);PROPS.cf=null;if(OGG.birra)canFit(PROPS.can)}if(typeof victim!=='undefined')unflay(victim);if(typeof p1!=='undefined'&&p1){unflay(p1);unflay(p2);p1.swell=p2.swell=0}if(PROPS.bottle){PROPS.bottle.visible=false;PROPS.bt=null}if(PROPS.cig){PROPS.cig.visible=false;PROPS.cg=null}for(const c of[p1,p2])if(c){c.glow=0;c.fclip=null;c.yawO=null;c.zO=0};SUB.t='';xray(null);for(let i=HOLD.length-1;i>=0;i--)unhold(HOLD[i].obj);if(typeof KNIFE!=='undefined'&&KNIFE)KNIFE.visible=false;if(PROPS.film){PROPS.film.visible=false;PROPS.reel.visible=false}if(PROPS.sp&&PROPS.sp.gut)PROPS.sp.gut.visible=false;ARMIK.length=0;FTWIST.length=0;if(!PROPS.ok)return;for(const k of['syr','alp','gun','tracer','phone','camper','shadow','heart','tube'])PROPS[k].visible=false;for(const c of PROPS.pc){c.visible=false;volanteFlash(c,0,0)}PROPS.disco.visible=false;for(const l of PROPS.disco.userData.L)l.intensity=0;PROPS.eh=null;try{window.speechSynthesis&&speechSynthesis.cancel()}catch(e){}if(PROPS.ps)PROPS.ps.sir=0;for(const r of RIG){const u=r.m.userData.u;if(u&&u.uMeltK)u.uMeltK.value=0;r.G.position.z=0}for(const m of PROPS.alpMats)m.clippingPlanes=null;for(const k in PROPS.hands||{})PROPS.hands[k].visible=false;PROPS.ah=PROPS.ah2=PROPS.ph=PROPS.kh=PROPS.sh=PROPS.hh=null;for(const s of PROPS.bolt.segs){s[0].visible=s[1].visible=false}PROPS.boltL.intensity=0;PROPS.gunL.intensity=0;stormK=0;
  for(const r of RIG)for(const m of r.mats||[r.m])m.emissive&&m.emissive.set(0x6a3a30)}
 function segMesh(m,a,b,r){const d=b.clone().sub(a),L=d.length();m.position.copy(a).addScaledVector(d,.5);m.quaternion.setFromUnitVectors(_up,d.normalize());m.scale.set(r,L,r);m.visible=true}
 function bellyW(v,k){const h=V3(bonePos(v,'hips')),s=V3(bonePos(v,'spine'));const p=h.lerp(s,.42);p.x+=Math.sign(k.x-v.x)*24;p.z+=22;return p}
@@ -1096,7 +1096,7 @@ const redMats=c=>c.rig.mats||[c.rig.m];
 function redOn(c,u){for(const m of redMats(c)){if(!m.userData.c0){m.userData.c0=m.color.getHex();m.userData.e0=m.emissive?m.emissive.getHex():0}m.color.setHex(m.userData.c0).lerp(new THREE.Color(0xff1a0a),u);if(m.emissive)m.emissive.setHex(0xff1800)}c.glow=.34*u}
 function redOff(c){if(!c||!c.rig)return;for(const m of redMats(c))if(m.userData.c0!=null){m.color.setHex(m.userData.c0);if(m.emissive)m.emissive.setHex(m.userData.e0);delete m.userData.c0}c.glow=0}
 // rimette a posto un lottatore che un Accoppalo ha girato, colorato o alzato (chiamata a ogni nuovo round: niente lottatori rossi o piegati nelle partite dopo)
-function bodyReset(c){if(!c||!c.rig)return;redOff(c);c.glow=0;c.fy=0;c.yawO=null;const G=c.rig.G;G.rotation.order='XYZ';G.rotation.x=0;G.rotation.z=0}
+function bodyReset(c){if(!c||!c.rig)return;redOff(c);c.glow=0;c.fy=0;c.flat=0;c.yawO=null;const G=c.rig.G;G.visible=true;G.rotation.order='XYZ';G.rotation.x=0;G.rotation.z=0}
 function mineEnd(){PROPS.land=0;const G=PROPS.mine;if(!G)return;G.visible=false;G.userData.L.intensity=0;if(PROPS.mv){const v=PROPS.mv;redOff(v);v.fy=0;v.yawO=null;v.rig.G.rotation.z=0;v.rig.G.rotation.order='XYZ';PROPS.mv=null}}
 function fMine(T,k,v,f){propsInit();mineInit();pose3D(k);pose3D(v);holdFrame();const G=PROPS.mine,L=G.userData.L,J=()=>Math.random()-.5;
  const STAND=P({h:600,t:-2,hd:4,tw:16,n:[45,240],f:[35,245],nl:[-300,0,0],fl:[240,0,0]});
@@ -1221,5 +1221,84 @@ function fUltimate(T,k,v,f){propsInit();pose3D(k);pose3D(v);holdFrame();drops3St
  if(T===HIT+82){CUT(k.x+f*40,340,1.25,{yaw:-f*.12,dol:.001});k.fpose=P({h:600,t:-4,hd:-8,tw:0,x:-6,n:[120,140],f:[40,190],nl:[-330,0,0],fl:[260,0,0]});k.fk=.12;say('ACCOPPALO',420);sfx('thud')}
  hole(PROPS.hOn||0);
  if(T===HIT+130)endWin(k)}
-const FATF_EXTRA={ultimate:fUltimate,mine:fMine,magic:fMagic,pray:fPray,scream:fScream,burp:fBurp,bottle:fBottle,half:fSplit,film:fFilm,acid:fAcid,police:fPolice,disco:fDisco,eyes:fEyes,heart:fHeart2,belly:fBelly,syringe:fSyringe,gun:fGun,alpen:fAlpen,lightning:fLightning,fire:fAce,camper:fCamper};
-const FAT_INFO={lightning:["Lorenzo","Aiuto dall'alto"],ultimate:["Lorenzo (Ultimate)","Fuoricampo"],belly:["Matteo","Smile"],film:["Mattia","Ciak! Si gira"],camper:["Cholo","Trap phone"],disco:["Sena","La festa è finita"],gun:["Difo","La mano de Difos"],bottle:["Zio Massimo","Dieta del campione"],syringe:["Gabriele","Trattamento speciale"],police:["Biagio","Il cantante"],alpen:["Simba","Lungo e duro"],scream:["Mario","Il mio canto libero"],burp:["Peppone","Mi sto solo scaldando"],acid:["Alessio","Piccolo chimico"],head:["Mastro","Testa sulle spalle"],half:["Perna","Et voilà"],fire:["Giupy","Asso nella manica"],magic:["Simone","Magia!"],mine:["Lillo","Sottoterra"],pray:["Tano","Tutti devoti"]};
+// ---------- Mattityahu: «Venti euro». Sfrega le dita (il gesto dei soldi), scintille d'oro e verdi attorno all'avversario, che diventa dorato,
+// gira su sé stesso e si appiattisce come carta; lampo: al suo posto c'è una banconota da 20 € grande come lui, che si rimpicciolisce e scende
+// ondeggiando come una foglia fino alla mano di Mattityahu. Lui la annusa, la bacia e se la mette in tasca. ----------
+SFX2.cassa=()=>{try{ton(.22,2400,2400,.06,'square');setTimeout(()=>{try{ton(.2,3200,3150,.4,'triangle');ton(.12,4800,4700,.3,'sine')}catch(e){}},70)}catch(e){}};
+function tintOn(c,u,col,em){for(const m of redMats(c)){if(!m.userData.c0){m.userData.c0=m.color.getHex();m.userData.e0=m.emissive?m.emissive.getHex():0}m.color.setHex(m.userData.c0).lerp(new THREE.Color(col),u);if(m.emissive)m.emissive.setHex(em)}c.glow=.3*u}
+function bnInit(){if(PROPS.bn){if(OGG.banconota&&!PROPS.bn.userData.ogg)fitOgg(PROPS.bn,'banconota',{k:1});return}const G=new THREE.Group(),b=new THREE.Mesh(new THREE.BoxGeometry(133,72,1.2),mat(0x8fb3c9));G.add(b);G.visible=false;scene.add(G);PROPS.bn=G;if(OGG.banconota)fitOgg(G,'banconota',{k:1})}
+function bnEnd(){const G=PROPS.bn;if(G){unhold(G,1);G.visible=false}if(PROPS.bv){const v=PROPS.bv;redOff(v);v.flat=0;v.rig.G.visible=true;v.rig.setVis(true);v.yawO=null;PROPS.bv=null}}
+function fBanconota(T,k,v,f){propsInit();bnInit();pose3D(k);pose3D(v);holdFrame();
+ const N=PROPS.bn,mid=(k.x+v.x)/2,J=()=>Math.random()-.5,sd=nearS(k),GOLD=['#ffd84a','#fff3a0','#3fae5a','#9be37a','#e8c15a'];
+ const STAND=P({h:590,t:-2,hd:6,tw:20,n:[45,235],f:[35,245],nl:[-330,0,0],fl:[260,0,0]});
+ if(T===1){if(OGG.banconota&&!N.userData.ogg)fitOgg(N,'banconota',{k:1});v.fpose=DAZE();v.fk=.2;k.fpose=STAND;k.fk=.15;CUT(mid,330,1.1,{yaw:-f*.12,dol:.001});N.visible=false;unhold(N,1);PROPS.bv=null;PROPS.bH=Math.max(380,headW(v).y+6);PROPS.bF=null;v.flat=0}
+ if(T<=26)k.x+=(v.x-f*340-k.x)*.12;
+ // 1) il gesto dei soldi: pollice che sfrega indice e medio davanti al viso, poi la mano si apre verso l'avversario
+ if(T>=20&&T<120){const r=Math.sin(T*.9)*14,op=T>=96?Math.min(1,(T-96)/10):0;k.fpose=P({h:590,t:2+op*6,hd:10,tw:24,x:op*10,n:[210+r+op*220,-120+r*.5+op*40],f:[40,240],nl:[-330,0,0],fl:[260,0,0]});k.fk=.3;if(T%4===0)magicSpark(handW(k,sd),2,1.6,GOLD)}
+ if(T===24){const h=headW(k);CUT(h.x+f*40,h.y-90,1.7,{yaw:f*.45,fov:30,dol:.0006});sfx('stoffa')}
+ if(T===40||T===80)SFX2.cassa();
+ if(T===56){CUT(mid,300,.98,{yaw:-f*.2,pitch:-.03,orb:f*.0016})}
+ // 2) scintille d'oro e verdi che girano attorno all'avversario; lui diventa dorato, si solleva appena e gira su sé stesso
+ if(T>=56&&T<140){for(let i=0;i<3;i++){const a=T*.23+i*2.09,r=160,y=40+((T*11+i*150)%PROPS.bH);magicSpark({x:v.x+Math.cos(a)*r,y,z:Math.sin(a)*r},1,1.3,GOLD)}tintOn(v,Math.min(1,(T-56)/50),0xffcf3a,0xb8860b)}
+ if(T===80){v.fpose=P({h:640,t:-10,hd:-26,x:-6,n:[150,110],f:[140,130],nl:[-190,0,0],fl:[170,0,0]});v.fk=.1;sfx('magia')}
+ if(T>=90&&T<140){const u=(T-90)/50;v.yawO=-f*1.05+u*u*9;v.flat=Math.min(.94,Math.max(0,(T-104)/30)*.94);v.y=-Math.sin(Math.min(1,u)*1.57)*40}
+ // 3) lampo: al suo posto una banconota da 20 € grande come lui
+ if(T===140){flash=Math.max(flash,.9);shake=10;SFX2.cassa();sfx('campana');PROPS.bv=v;v.rig.setVis(false);v.rig.G.visible=false;
+  N.visible=true;N.position.set(v.x,PROPS.bH*.55,0);N.rotation.set(0,0,0);N.scale.setScalar(PROPS.bH/72*.95);for(let i=0;i<4;i++)magicSpark({x:v.x+J()*200,y:60+i*100,z:J()*60},24,6,GOLD);CUT(v.x,PROPS.bH*.5,1,{yaw:-f*.2,dol:.0008})}
+ // la banconota si rimpicciolisce e scende ondeggiando come una foglia verso la mano di Mattityahu
+ if(T>140&&T<210){const u=(T-140)/70,e=u*u*(3-2*u),s=PROPS.bH/72*.95,s1=.62;N.scale.setScalar(s+(s1-s)*Math.min(1,u*2.2));const h=handW(k,sd);
+  N.position.x=v.x+(h.x+f*6-v.x)*e+Math.sin(T*.2)*40*(1-e);N.position.y=PROPS.bH*.55+(h.y+30-PROPS.bH*.55)*e;N.position.z=Math.sin(T*.13)*30*(1-e);N.rotation.z=Math.sin(T*.18)*.5*(1-e);N.rotation.x=Math.sin(T*.11)*.6*(1-e);N.rotation.y=(1-e)*T*.06;
+  if(T%6===0)magicSpark(N.position,1,1,GOLD)}
+ if(T===150)CUT(v.x+f*(-80),260,1.05,{yaw:-f*.18,pitch:.04,dol:.0008});
+ if(T===176){k.fpose=P({h:592,t:2,hd:-10,tw:20,n:[260,-80],f:[40,240],nl:[-330,0,0],fl:[260,0,0]});k.fk=.2}
+ // 4) la prende al volo, la annusa e la bacia, poi in tasca
+ if(T===210){PROPS.bF=hold(N,k,sd,{dir:new THREE.Vector3(0,1,0),rh:2.4,gy:-30,len:0});sfx('stoffa');const h=headW(k);CUT(h.x+f*30,h.y-60,1.9,{yaw:f*.4,fov:30,dol:.0006})}
+ if(T>=212&&T<262){const u=Math.min(1,(T-212)/14);k.fpose=P({h:590,t:-2,hd:-12-u*10,tw:30,n:[120-u*20,-200-u*60],f:[40,240],nl:[-330,0,0],fl:[260,0,0]});k.fk=.3;if(T===232)sfx('sorso');if(T===246)sottot('«Venti euro. Pagati.»',110)}
+ if(T===262){k.fpose=P({h:590,t:-2,hd:6,tw:10,n:[30,215],f:[40,240],nl:[-330,0,0],fl:[260,0,0]});k.fk=.25;CUT(k.x+f*40,330,1.2,{yaw:-f*.15,dol:.001})}
+ if(T===278){unhold(N,1);N.visible=false;PROPS.bF=null;sfx('stoffa');SFX2.cassa()}
+ if(T===292){say('ACCOPPALO',420);k.fpose=STAND;k.fk=.1}
+ if(T===370)endWin(k)}
+
+// ---------- SlimAlex: «Masterizzato». Tira fuori dalle tasche dei CD e li lancia come dischi: si conficcano nell'avversario uno dopo l'altro
+// (petto, braccio, coscia, pancia, spalla); l'ultimo, al rallentatore, prende il collo e fa saltare la testa. ----------
+function cdMake(){const G=new THREE.Group(),m=new THREE.Mesh(new THREE.CylinderGeometry(25,25,1.2,32),mat(0xd8dde6,{metalness:.8,roughness:.2}));m.rotation.x=Math.PI/2;G.add(m);G.visible=false;scene.add(G);if(OGG.cd)fitOgg(G,'cd',{k:1});return G}
+// i CD (6) si creano prima, così la prova dei materiali in fatPrep li compila
+function cdInit(){if(!PROPS.cds)PROPS.cds=[];while(PROPS.cds.length<6)PROPS.cds.push({G:cdMake()});for(const c of PROPS.cds)if(OGG.cd&&!c.G.userData.ogg)fitOgg(c.G,'cd',{k:1})}
+function cdEnd(){for(const c of PROPS.cds||[]){unhold(c.G,1);if(c.G.parent!==scene)scene.attach(c.G);c.G.visible=false;c.st=0}}
+function fCd(T,k,v,f){propsInit();pose3D(k);pose3D(v);holdFrame();drops3Step();
+ if(!PROPS.cds)PROPS.cds=[];const CD=PROPS.cds,mid=(k.x+v.x)/2,I=restInfo(v),U=v.rig.m.userData.u;
+ const STAND=P({h:590,t:-2,hd:6,tw:20,n:[45,235],f:[35,245],nl:[-330,0,0],fl:[260,0,0]}),TH=[[44,'R','spine',0],[66,'L','uL',0],[86,'R','tR',0],[104,'L','hips',0],[120,'R','uR',0],[176,'L','neck',1]];
+ if(T===1){cdEnd();while(CD.length<TH.length)CD.push({G:cdMake()});CD.forEach(c=>{if(OGG.cd&&!c.G.userData.ogg)fitOgg(c.G,'cd',{k:1});c.st=0});v.fpose=DAZE();v.fk=.2;k.fpose=STAND;k.fk=.15;CUT(mid,330,1.1,{yaw:-f*.12,dol:.001})}
+ if(T<=20)k.x+=(v.x-f*430-k.x)*.15;
+ const sdOf=s=>k.f>0?s:(s==='R'?'L':'R');
+ TH.forEach(([t0,s,bone,last],i)=>{const c=CD[i],sd=sdOf(s),n=sd===nearS(k)?'n':'f';
+  // mano in tasca, il CD esce, carica, lancio
+  if(T===t0-22){const o={h:586,t:0,hd:4,tw:10,n:[45,235],f:[35,245],nl:[-330,0,0],fl:[260,0,0]};o[n]=[60,215];k.fpose=P(o);k.fk=.35;sfx('stoffa')}
+  if(T===t0-14){c.G.visible=true;c.h=hold(c.G,k,sd,{dir:()=>new THREE.Vector3(-f*.3,1,.2),rh:1.6,gy:-21,len:0});const o={h:586,t:-4,hd:4,tw:-30,n:[45,235],f:[35,245],nl:[-330,0,0],fl:[260,0,0]};o[n]=[-80,-60];k.fpose=P(o);k.fk=.3}
+  if(T===t0-3){const o={h:580,t:8,hd:6,tw:60,x:14,n:[45,235],f:[35,245],nl:[-360,0,0],fl:[290,0,0]};o[n]=[440,-100];k.fpose=P(o);k.fk=.75;sfx(last?'whoosh':'swingL')}
+  if(T===t0){unhold(c.G,1);c.G.visible=true;const p0=c.G.position.clone();let tg;
+   if(last)tg=V3(bonePos(v,'neck')).add(new THREE.Vector3(-f*6,4,6));else{tg=V3(bonePos(v,bone));if(bone==='spine')tg.y+=40;tg.add(new THREE.Vector3(-f*30,(Math.random()-.5)*14,14))}
+   c.p0=p0;c.tg=tg;c.n=last?26:11;c.k=0;c.st=1;c.spin=0;if(last){slowN=3;const q=p0.clone().lerp(tg,.5);CUT(q.x,q.y,1.6,{yaw:f*.35,fov:30,dol:.0012})}}
+  if(c.st===1){c.k++;const u=Math.min(1,c.k/c.n),p=c.p0.clone().lerp(c.tg,u);p.y+=Math.sin(u*Math.PI)*(last?18:30);c.G.position.copy(p);
+   const d=c.tg.clone().sub(c.p0).normalize(),nrm=new THREE.Vector3(0,1,0).addScaledVector(d,-d.y).normalize().applyAxisAngle(d,.25);c.spin+=.9;
+   c.G.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),nrm);c.G.rotateZ(c.spin);
+   if(u>=1){c.st=2;const q=G2v(c.tg);v.flash=6;stop=last?10:5;shake=last?36:16;sfx('lama');sfx('squish');gush(q,last?90:40,last?18:10,f);c.G.position.addScaledVector(d,last?0:9);
+    if(!last){const B=v.rig.B[bone]||v.rig.B.spine;B.attach(c.G);sfx(i%2?'ahi':'urlo');
+     v.fpose=P({h:620-i*8,t:-10-i*4,hd:-18,x:-8-i*3,n:[130+(i%2?40:-20),60+i*20],f:[110,90+i*15],nl:[-190,0,0],fl:[170,0,0]});v.fk=.55;v.x+=f*16;
+     for(let j=0;j<30;j++)drops3('b',c.tg.clone(),new THREE.Vector3(f*(1+Math.random()*5),Math.random()*5,(Math.random()-.5)*5),{r:1+Math.random()*2.2});if(i===0)CUT(v.x-f*60,300,1.5,{yaw:-f*.3,fov:32,dol:.001});if(i===2)CUT(mid,300,1.05,{yaw:-f*.15,dol:.001})}
+    else{// la testa salta
+     slowN=2;U.uMode.value=1.3;U.uCut.value.set(1,0,0,-9);v.noHead=true;sfx('ossa');sfx('rip');bones(q,10);
+     if(v.rig.head3D)spawn(v,{c:bonePos(v,'neck'),part:5,vx:f*7,vy:19,vz:4,rx:.12,rz:-f*.24});
+     jet({src:()=>G2v(V3(bonePos(v,'neck'))),ang:()=>-Math.PI/2+f*.2,life:140,rate:13,sp:16,r:2,spread:.1});c.st=3;c.v=c.tg.clone().sub(c.p0).normalize().multiplyScalar(22);
+     CUT(v.x,360,1.15,{yaw:-f*.2,pitch:-.05,dol:.001})}}}
+  if(c.st===3){c.G.position.add(c.v);c.v.y-=.4;c.G.rotateZ(.9);if(c.G.position.y<5){c.st=4;c.G.position.y=5;c.G.visible=true}}});
+ if(T>=124&&T<170&&!v.noHead){v.fpose.n=[150+Math.sin(T*1.1)*30,140+Math.cos(T*.9)*30];v.x+=Math.sin(T*1.7)*1.2;if(T%14===0)sfx('ahi')}
+ if(T===140){CUT(v.x-f*20,330,1.35,{yaw:-f*.4,fov:32,dol:.0012})}
+ if(T===150){k.fpose=P({h:590,t:-2,hd:-6,tw:0,n:[45,235],f:[35,245],nl:[-330,0,0],fl:[260,0,0]});k.fk=.2;sottot('«Ultimo pezzo.»',90)}
+ if(T===190)slowN=1;
+ if(T>=196&&T<210){v.fpose=P({h:640,t:6,hd:0,tw:0,n:[140,80],f:[120,90],nl:[-160,0,0],fl:[130,0,0]});v.fk=.08}
+ if(T>=210){v.fpose=null;v.fclip={c:'morto',f:Math.min(71,(T-210)*1.1),b:T<212?14:6};if(T===236){sfx('thud');pool(v.x,150)}}
+ if(T===250){CUT(k.x+f*40,330,1.2,{yaw:-f*.15,dol:.001});k.fpose=P({h:600,t:-4,hd:-10,tw:-10,n:[60,-300],f:[40,240],nl:[-330,0,0],fl:[260,0,0]});k.fk=.2;say('ACCOPPALO',420)}
+ if(T===330)endWin(k)}
+const FATF_EXTRA={ultimate:fUltimate,banconota:fBanconota,cd:fCd,mine:fMine,magic:fMagic,pray:fPray,scream:fScream,burp:fBurp,bottle:fBottle,half:fSplit,film:fFilm,acid:fAcid,police:fPolice,disco:fDisco,eyes:fEyes,heart:fHeart2,belly:fBelly,syringe:fSyringe,gun:fGun,alpen:fAlpen,lightning:fLightning,fire:fAce,camper:fCamper};
+const FAT_INFO={lightning:["Lorenzo","Aiuto dall'alto"],banconota:["Mattityahu","Venti euro"],cd:["SlimAlex","Masterizzato"],ultimate:["Lorenzo (Ultimate)","Fuoricampo"],belly:["Matteo","Smile"],film:["Mattia","Ciak! Si gira"],camper:["Cholo","Trap phone"],disco:["Sena","La festa è finita"],gun:["Difo","La mano de Difos"],bottle:["Zio Massimo","Dieta del campione"],syringe:["Gabriele","Trattamento speciale"],police:["Biagio","Il cantante"],alpen:["Simba","Lungo e duro"],scream:["Mario","Il mio canto libero"],burp:["Peppone","Mi sto solo scaldando"],acid:["Alessio","Piccolo chimico"],head:["Mastro","Testa sulle spalle"],half:["Perna","Et voilà"],fire:["Giupy","Asso nella manica"],magic:["Simone","Magia!"],mine:["Lillo","Sottoterra"],pray:["Tano","Tutti devoti"]};
