@@ -6,7 +6,9 @@ const LEG0=.8094,MODELS={},CJ={hips:[0,-.08,0],spine:[0,.12,0],neck:[0,.68,-.02]
 const DIRS={};{const r=(a,b)=>new THREE.Vector3(CJ[b][0]-CJ[a][0],CJ[b][1]-CJ[a][1],CJ[b][2]-CJ[a][2]).normalize();for(const s of'RL'){DIRS['u'+s]=r('u'+s,'l'+s);DIRS['l'+s]=r('l'+s,'w'+s);DIRS['t'+s]=r('t'+s,'s'+s);DIRS['s'+s]=r('s'+s,'f'+s)}}
 let ROSTER=[],capMat=null;
 const getJSON=u=>fetch(u).then(r=>{if(!r.ok)throw new Error('Non trovo '+u+' ('+r.status+')');return r.json()});
-async function loadRoster(){const m=window.__roster||await getJSON('lottatori/lottatori.json');ROSTER=m.lottatori;return ROSTER}
+// i lottatori si mostrano in ordine alfabetico (scelta, elenchi); quelli «in arrivo» in fondo. ROSTER0 tiene l'ordine del file (figure del menu)
+let ROSTER0=[];
+async function loadRoster(){const m=window.__roster||await getJSON('lottatori/lottatori.json');ROSTER0=m.lottatori.slice();ROSTER=m.lottatori.slice().sort((a,b)=>((a&&a.id&&!a.bloccato)?0:1)-((b&&b.id&&!b.bloccato)?0:1)||String(a&&a.nome||'').localeCompare(String(b&&b.nome||''),'it',{sensitivity:'base'}));return ROSTER}
 const rosterEntry=id=>ROSTER.find(e=>e&&e.id===id);
 const available=()=>ROSTER.filter(e=>e&&e.id&&!e.bloccato);
 // costumi: un lottatore con costume è un altro modello (stesso scheletro, il costume già cucito sul corpo da deps/costume.mjs), in cache come "id@costume"
