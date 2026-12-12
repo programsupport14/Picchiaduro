@@ -1,0 +1,34 @@
+# STORIA DI ESEMPIO: riscrivila come vuoi (le righe che iniziano con # sono note e il gioco le ignora).
+# Il nome del file è il nome del lottatore: Lorenzo.txt, Matteo.txt, Zio Massimo.txt...
+# Guida completa in LEGGIMI.md, alla voce «Modalità Storia».
+
+TITOLO: La notte del Fuoricampo
+
+INCONTRO: Matteo
+ARENA: AGIP
+PRIMA:
+Narratore: Catania, le tre di notte. Al distributore AGIP c'è una sola luce accesa.
+Lorenzo (indica): Matteo! Lo sapevo che ti avrei trovato qui.
+Matteo (ride): E chi ti aspettava? Sono solo venuto a fare benzina.
+Lorenzo (arrabbiato): Col coltello in tasca?
+Matteo (sfida): Basta parlare. Fatti sotto.
+DOPO:
+Matteo (a terra): Va bene, va bene... hai vinto tu.
+Lorenzo (pensa): Chi ti ha mandato?
+Matteo (rilassato): Chiedilo a Cholo. Sa tutto lui.
+SE PERDI:
+Matteo (esulta): Torna a casa, Lorenzo!
+
+INCONTRO: Cholo
+ARENA: Piazza Stesicoro
+PRIMA:
+Cholo (telefono): Sì, è arrivato. No, non ha paura.
+Lorenzo (saluta): Ciao Cholo. Mi hanno detto che sai tutto.
+Cholo (sfida): So anche come finisce questa serata.
+DOPO:
+Cholo (colpito): Ok... te lo dico. Era tutto uno scherzo per il tuo compleanno.
+Lorenzo (ride): Uno scherzo?!
+
+FINALE:
+Narratore: E così, all'alba, la festa cominciò.
+Lorenzo (balla): Il prossimo anno, però, organizzo io.
