@@ -19,7 +19,7 @@ function mercMove(c,o,M){const I=INTER.merc;
 // ghiaccio e pesci che saltano (solo grafica)
 function iceBurst(x,y,n){for(let i=0;i<n;i++){const a=Math.random()*Math.PI,s=3+Math.random()*10;fx.push({x:x+(Math.random()-.5)*40,y,z:(Math.random()-.5)*80,vz:(Math.random()-.5)*5,vx:Math.cos(a)*s,vy:-Math.sin(a)*s-2,l:40+Math.random()*30,c:Math.random()<.7?'#e8f6ff':'#bfe2f5',r:2+Math.random()*4,g:.5,chunk:1})}
  if(MERC.G)for(let i=0;i<3;i++)MERC.flops.push({x,y:GROUND-y,z:(Math.random()-.5)*120,vx:(Math.random()-.5)*12,vy:8+Math.random()*8,vz:(Math.random()-.5)*6,r:Math.random()*6,k:(MERC.flops.length+i)%3,t:0})}
-function swordfishMesh(){const G=new THREE.Group(),top=new THREE.MeshStandardMaterial({color:0x3b3c5a,roughness:.25,metalness:.55}),bel=new THREE.MeshStandardMaterial({color:0xc9d2dc,roughness:.2,metalness:.7}),bill=new THREE.MeshStandardMaterial({color:0x2c2d40,roughness:.35,metalness:.4});
+function swordfishMesh(){if(OGG.pescespada){const W=fitModel(OGG.pescespada,{w:480,ry:Math.PI/2}),G=new THREE.Group();W.position.y=-W.userData.h/2;G.add(W);return G}const G=new THREE.Group(),top=new THREE.MeshStandardMaterial({color:0x3b3c5a,roughness:.25,metalness:.55}),bel=new THREE.MeshStandardMaterial({color:0xc9d2dc,roughness:.2,metalness:.7}),bill=new THREE.MeshStandardMaterial({color:0x2c2d40,roughness:.35,metalness:.4});
  const b1=new THREE.Mesh(new THREE.SphereGeometry(1,20,12),top);b1.scale.set(150,30,24);b1.position.y=4;G.add(b1);const b2=new THREE.Mesh(new THREE.SphereGeometry(1,20,12),bel);b2.scale.set(146,24,22);b2.position.y=-6;G.add(b2);
  const sw=new THREE.Mesh(new THREE.ConeGeometry(7,170,8),bill);sw.rotation.z=-Math.PI/2;sw.position.x=225;G.add(sw);
  const tail=new THREE.Shape();tail.moveTo(0,0);tail.quadraticCurveTo(-30,40,-50,80);tail.quadraticCurveTo(-30,20,-26,0);tail.quadraticCurveTo(-30,-20,-50,-80);tail.quadraticCurveTo(-30,-40,0,0);
@@ -30,7 +30,7 @@ function swordfishMesh(){const G=new THREE.Group(),top=new THREE.MeshStandardMat
 function crateMesh(){const G=new THREE.Group(),ps=new THREE.MeshStandardMaterial({color:0xf3f4f2,roughness:.85}),ice=new THREE.MeshStandardMaterial({color:0xe6f4ff,roughness:.15,metalness:.1,transparent:true,opacity:.9});
  const b=new THREE.Mesh(new THREE.BoxGeometry(130,50,80),ps);G.add(b);const i=new THREE.Mesh(new THREE.BoxGeometry(118,10,68),ice);i.position.y=26;G.add(i);
  for(let k=0;k<4;k++){const f=new THREE.Mesh(new THREE.SphereGeometry(1,10,6),new THREE.MeshStandardMaterial({color:[0xb8c4cf,0xc0392b,0x9aa7b4,0xd0d6dc][k],roughness:.2,metalness:.6}));f.scale.set(28,7,6);f.position.set(-36+k*24,33,(k%2?-1:1)*14);f.rotation.y=(k-1.5)*.3;G.add(f)}return G}
-function buildMercato(){const G=new THREE.Group(),rnd=(a=>()=>(a=(a*16807)%2147483647)/2147483647)(5151),M=MERC;
+async function buildMercato(){const [bnM,sfM]=await Promise.all([loadOgg('bancone_pesce'),loadOgg('pescespada')]);const G=new THREE.Group(),rnd=(a=>()=>(a=(a*16807)%2147483647)/2147483647)(5151),M=MERC;
  // basole di pietra lavica bagnate (lucide, con pozzanghere)
  const pavT=canvasTex(1024,1024,b=>{b.fillStyle='#2f2d2c';b.fillRect(0,0,1024,1024);for(let r=0;r<8;r++){const y=r*128,off=(r%2)*90;for(let x=-200;x<1024;x+=180+((r*7)%3)*20){const v=34+rnd()*18|0;b.fillStyle=`rgb(${v},${v-2},${v-3})`;b.fillRect(x+off+3,y+3,174,122)}}
   for(let i=0;i<16000;i++){b.fillStyle=`rgba(${rnd()<.5?'0,0,0':'120,115,110'},${rnd()*.18})`;b.fillRect(rnd()*1024,rnd()*1024,1+rnd()*2,1+rnd()*2)}});
@@ -67,18 +67,19 @@ function buildMercato(){const G=new THREE.Group(),rnd=(a=>()=>(a=(a*16807)%21474
  const wood=new THREE.MeshStandardMaterial({color:0x6b4a2e,roughness:.8}),iceM=new THREE.MeshStandardMaterial({color:0xe9f5ff,roughness:.12,metalness:.05}),steel=new THREE.MeshStandardMaterial({color:0xb7bcc0,metalness:.8,roughness:.3});
  const fishB=new THREE.SphereGeometry(1,12,8),fishTail=new THREE.ConeGeometry(1,1,4);fishTail.rotateZ(Math.PI/2);
  const fcols=[0xb8c4cf,0xc0392b,0x9aa7b4,0xd8dde2,0x7f8c99],NF=260,fb=new THREE.InstancedMesh(fishB,new THREE.MeshStandardMaterial({roughness:.18,metalness:.65}),NF),ft=new THREE.InstancedMesh(fishTail,new THREE.MeshStandardMaterial({roughness:.3,metalness:.5}),NF);let nf=0;const m4=new THREE.Matrix4(),q4=new THREE.Quaternion(),e4=new THREE.Euler(),cl=new THREE.Color();
- const counter=(x,z,w,steelTop)=>{const C=new THREE.Group(),base=new THREE.Mesh(new THREE.BoxGeometry(w,170,240),steelTop?steel:wood);base.position.y=85;C.add(base);const ice=new THREE.Mesh(new THREE.BoxGeometry(w-30,30,230),iceM);ice.position.set(0,188,-10);ice.rotation.x=.32;C.add(ice);
+ const counter=(x,z,w,steelTop)=>{if(bnM){// bancone del pesce di Meshy (con il pesce sopra)
+   const C=fitModel(bnM,{w:w+40});C.rotation.y=(x*7%5-2)*.02;C.position.set(x,0,z);G.add(C);return C}const C=new THREE.Group(),base=new THREE.Mesh(new THREE.BoxGeometry(w,170,240),steelTop?steel:wood);base.position.y=85;C.add(base);const ice=new THREE.Mesh(new THREE.BoxGeometry(w-30,30,230),iceM);ice.position.set(0,188,-10);ice.rotation.x=.32;C.add(ice);
   for(let i=0;i<Math.floor(w/28)*3&&nf<NF;i++){const fx0=-w/2+30+rnd()*(w-60),fz=-80+rnd()*150,fy=198+(-fz)*.33+6,L=24+rnd()*22;e4.set(.32,rnd()*.6-.3,(rnd()-.5)*.3);q4.setFromEuler(e4);m4.compose(new THREE.Vector3(x+fx0,fy,z+fz),q4,new THREE.Vector3(L,L*.26,L*.2));fb.setMatrixAt(nf,m4);cl.setHex(fcols[(i*7+nf)%5]);fb.setColorAt(nf,cl);
    const tp=new THREE.Vector3(-L*1.05,0,0).applyQuaternion(q4).add(new THREE.Vector3(x+fx0,fy,z+fz));m4.compose(tp,q4,new THREE.Vector3(L*.4,L*.32,L*.06));ft.setMatrixAt(nf,m4);ft.setColorAt(nf,cl);nf++}
   C.position.set(x,0,z);G.add(C);return C};
  counter(-300,-480,520);counter(300,-400,460);M.counter=counter(900,-340,560,1);counter(1500,-400,460);counter(2100,-480,520);
- fb.count=ft.count=nf;fb.instanceMatrix.needsUpdate=true;G.add(fb);G.add(ft);
+ if(bnM)nf=0;fb.count=ft.count=nf;fb.instanceMatrix.needsUpdate=true;G.add(fb);G.add(ft);
  // cartelli dei prezzi scritti a mano
  const price=(t,p)=>canvasTex(256,160,b=>{b.fillStyle='#f4ead0';b.fillRect(0,0,256,160);b.fillStyle='#b3262b';b.font='italic 700 40px Georgia';b.textAlign='center';b.fillText(t,128,62);b.fillStyle='#111';b.font='800 50px Arial';b.fillText(p,128,128)});
  [[300,-400,'Pesce spada','18 €'],[900,-340,'Sarde','3 €'],[1500,-400,'Calamari','12 €'],[-300,-480,'Gamberi','15 €'],[2100,-480,'Triglie','9 €']].forEach(([x,z,t,p])=>{const s=new THREE.Mesh(new THREE.PlaneGeometry(110,70),new THREE.MeshStandardMaterial({map:price(t,p),roughness:.9}));s.position.set(x+150,285,z-90);G.add(s)});
  // la testa del pesce spada dritta sul bancone (classica della Pescheria) e il pesce spada da prendere
  {const H=swordfishMesh();H.scale.setScalar(.8);H.rotation.z=Math.PI/2;H.position.set(1500,370,-470);G.add(H)}
- const sw=swordfishMesh();sw.position.set(M.SPX,218,-380);sw.rotation.set(.32,0,0);G.add(sw);M.sw=sw;
+ const sw=swordfishMesh();sw.position.set(M.SPX,bnM?262:218,-380);sw.rotation.set(.32,0,0);G.add(sw);M.sw=sw;
  const swh=swordfishMesh();swh.visible=false;scene.add(swh);M.swHand=swh;
  // pila di cassette di polistirolo con il ghiaccio (quella in cima si prende)
  for(let i=0;i<7;i++){const c=crateMesh(),row=i<3?0:i<5?1:2,k=i<3?i:i<5?i-3:0;c.position.set(M.CSX-140+k*140+row*70,25+row*52,-300-(i%2)*20);c.rotation.y=(rnd()-.5)*.2;G.add(c);if(i===6)M.crate=c}
@@ -95,7 +96,7 @@ const _mv=new THREE.Vector3(),_mq=new THREE.Quaternion(),_mx=new THREE.Vector3(1
 function mercDraw(){const M=MERC;const on=M.G&&curArena==='mercato';if(M.swHand)M.swHand.visible=false;if(M.crHand)M.crHand.visible=false;if(M.crFly)M.crFly.visible=false;if(M.fishIM&&!on)M.fishIM.count=0;if(!on)return;const I=INTER.merc,S=INTER.sala;
  // pesce spada: sul bancone finché è libero, in mano durante la mossa
  const sp=[p1,p2].find(c=>c.m==='pescespada'&&c.t>=6);M.sw.visible=tick>=I.sp&&!sp;
- if(sp&&sp.rig&&sp.rig.B){const sd=sp.f>0?'R':'L',hb=sp.rig.B['w'+sd]||sp.rig.B['l'+sd];if(hb){hb.getWorldPosition(_mv);const H=M.swHand;H.visible=true;H.position.copy(_mv);const up=sp.t<12?1.1:sp.t<15?.5:-.06;H.rotation.set(0,sp.f>0?0:Math.PI,up);H.position.x+=sp.f*110*Math.cos(up);H.position.y+=110*Math.sin(up)}}
+ if(sp&&sp.rig&&sp.rig.B){const sd=sp.f>0?'R':'L',hb=sp.rig.B['w'+sd]||sp.rig.B['l'+sd];if(hb){hb.getWorldPosition(_mv);const H=M.swHand;H.visible=true;H.position.copy(_mv);const up=sp.t<12?1.1:sp.t<15?.5:-.06;H.rotation.set(0,sp.f>0?0:Math.PI,up);H.position.x+=sp.f*170*Math.cos(up);H.position.y+=170*Math.sin(up)}}
  // cassetta: in mano prima del lancio, in volo dopo
  const cs=[p1,p2].find(c=>c.m==='cassetta'&&c.t>=4&&!c.fired);if(M.crate)M.crate.visible=tick>=I.cs&&!cs&&!shots.some(s=>s.cassa);
  if(cs&&cs.rig&&cs.rig.B){const hb=cs.rig.B.wR||cs.rig.B.lR,hb2=cs.rig.B.wL||cs.rig.B.lL;if(hb&&hb2){hb.getWorldPosition(_mv);hb2.getWorldPosition(M.crHand.position);M.crHand.position.add(_mv).multiplyScalar(.5);M.crHand.position.y+=10;M.crHand.rotation.set(0,0,0);M.crHand.visible=true}}

@@ -3,12 +3,22 @@
 // Interazione: il distributore di bibite (afferri l'avversario e gli sbatti la testa sul vetro, come la macchina della boxe).
 // Accoppalo della metro (tasto Interazione con FINISCILO!): il vincitore salta sui binari con l'avversario, glielo tiene davanti
 // al treno che arriva e il treno gli si spacca addosso in due metà (come Omni-Man in Invincible). Solo grafica, tranne la presa al distributore.
-const METRO={VX:1340,TZ:-910,PE:-330,TD:360,WZ:-1520,G:null,vend:null,crack:null,board:null,train:null,sig:null};
+const METRO={VX:1150,TZ:-910,PE:-330,TD:360,WZ:-1520,G:null,vend:null,crack:null,board:null,train:null,sig:null};
 // profondità del pavimento sotto un punto (fossa dei binari): serve a sangue, schegge e pezzi che cadono dentro la fossa
 function floorDrop(z){return curArena==='metro'&&z!=null&&z<METRO.PE?METRO.TD:0}
+// adatta un modello caricato: misura, scala e appoggio (base a y=0, centrato in x e z), dentro un gruppo
+function fitModel(s,o){const m=s.clone(true),W=new THREE.Group();if(o.ry)m.rotation.y=o.ry;W.add(m);W.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(W),sz=bb.getSize(new THREE.Vector3()),k=o.w?o.w/sz.x:o.h?o.h/sz.y:o.l/sz.z;
+ m.scale.multiplyScalar(k);m.position.set(-(bb.min.x+sz.x/2)*k,-bb.min.y*k,-(bb.min.z+sz.z/2)*k);W.userData={w:sz.x*k,h:sz.y*k,d:sz.z*k};return W}
+// divide un modello in due metà lungo z (triangoli col baricentro sopra o sotto zc), già nelle coordinate del gruppo G
+function splitZ(G,zc){G.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(G.matrixWorld).invert(),out=[new THREE.Group(),new THREE.Group()],mm=new THREE.Matrix4(),v=new THREE.Vector3();
+ G.traverse(o=>{if(!o.isMesh)return;const g=o.geometry,P=g.attributes.position,N=g.attributes.normal,U=g.attributes.uv,n=P.count;mm.multiplyMatrices(inv,o.matrixWorld);const nm=new THREE.Matrix3().getNormalMatrix(mm);
+  const pos=new Float32Array(n*3),nor=N?new Float32Array(n*3):null,uv=U?new Float32Array(n*2):null;for(let i=0;i<n;i++){v.fromBufferAttribute(P,i).applyMatrix4(mm);pos[i*3]=v.x;pos[i*3+1]=v.y;pos[i*3+2]=v.z;if(N){v.fromBufferAttribute(N,i).applyMatrix3(nm).normalize();nor[i*3]=v.x;nor[i*3+1]=v.y;nor[i*3+2]=v.z}if(U){uv[i*2]=U.getX(i);uv[i*2+1]=U.getY(i)}}
+  const ix=g.index?g.index.array:null,nt=ix?ix.length/3:n/3,I=t=>ix?ix[t]:t,A=[[],[]];for(let t=0;t<nt;t++){const a=I(t*3),b=I(t*3+1),c=I(t*3+2);A[(pos[a*3+2]+pos[b*3+2]+pos[c*3+2])/3>=zc?0:1].push(a,b,c)}
+  for(let h=0;h<2;h++){if(!A[h].length)continue;const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.BufferAttribute(pos,3));if(nor)q.setAttribute('normal',new THREE.BufferAttribute(nor,3));if(uv)q.setAttribute('uv',new THREE.BufferAttribute(uv,2));q.setIndex(A[h]);const me=new THREE.Mesh(q,o.material);me.frustumCulled=false;out[h].add(me)}});
+ return out}
 function metroPick(c){const S=INTER.sala,o=c===p1?p2:p1;
  if(tick>=S.box.rt&&Math.abs(c.x-METRO.VX)<260&&Math.abs(o.x-c.x)<330&&o.y===0&&!o.ko&&!invul(o)&&!(o.m&&MOVES[o.m]&&MOVES[o.m].stun&&o.m!=='hurt'))return'sbatti';return null}
-function buildMetro(){const G=new THREE.Group(),rnd=(a=>()=>(a=(a*16807)%2147483647)/2147483647)(7713),M=METRO;
+async function buildMetro(){const [vmM]=await Promise.all([loadOgg('distributori'),loadOgg('treno')]);const G=new THREE.Group(),rnd=(a=>()=>(a=(a*16807)%2147483647)/2147483647)(7713),M=METRO;
  // banchina: lastre di granito chiaro lucide, con le fughe
  const granT=canvasTex(1024,1024,b=>{b.fillStyle='#b9b6b0';b.fillRect(0,0,1024,1024);for(let i=0;i<26000;i++){const v=rnd();b.fillStyle=v<.45?`rgba(40,38,36,${rnd()*.22})`:v<.8?`rgba(255,255,255,${rnd()*.18})`:`rgba(120,90,80,${rnd()*.15})`;b.fillRect(rnd()*1024,rnd()*1024,1+rnd()*3,1+rnd()*3)}
   b.strokeStyle='rgba(60,58,56,.55)';b.lineWidth=3;for(let i=0;i<=4;i++){b.beginPath();b.moveTo(i*256,0);b.lineTo(i*256,1024);b.stroke();b.beginPath();b.moveTo(0,i*256);b.lineTo(1024,i*256);b.stroke()}});
@@ -55,7 +65,7 @@ function buildMetro(){const G=new THREE.Group(),rnd=(a=>()=>(a=(a*16807)%2147483
  for(const x of[-40,1840]){const c=new THREE.Mesh(new THREE.BoxGeometry(170,1200,170),colM);c.position.set(x,600,-150);c.castShadow=true;G.add(c);const b=new THREE.Mesh(new THREE.BoxGeometry(186,40,186),new THREE.MeshStandardMaterial({color:0x2a2a2a,roughness:.5}));b.position.set(x,20,-150);G.add(b)}
  // panchina e cestino (arredo)
  {const B=new THREE.Group(),mt=new THREE.MeshStandardMaterial({color:0x8f979c,metalness:.75,roughness:.35});const s=new THREE.Mesh(new THREE.BoxGeometry(420,14,90),mt);s.position.y=130;B.add(s);const bk=new THREE.Mesh(new THREE.BoxGeometry(420,120,10),mt);bk.position.set(0,200,-45);bk.rotation.x=-.12;B.add(bk);for(const x of[-180,180]){const l=new THREE.Mesh(new THREE.BoxGeometry(14,130,80),mt);l.position.set(x,65,0);B.add(l)}B.position.set(300,0,-230);G.add(B)}
- {const c=new THREE.Mesh(new THREE.CylinderGeometry(40,36,150,14,1,true),new THREE.MeshStandardMaterial({color:0x6b7377,metalness:.7,roughness:.4,side:THREE.DoubleSide}));c.position.set(1620,75,-245);G.add(c)}
+ {const c=new THREE.Mesh(new THREE.CylinderGeometry(40,36,150,14,1,true),new THREE.MeshStandardMaterial({color:0x6b7377,metalness:.7,roughness:.4,side:THREE.DoubleSide}));c.position.set(760,75,-245);G.add(c)}
  // distributore di bibite (interattivo): vetrina illuminata con le lattine, il vetro si crepa quando ci sbatte una testa
  {const V=new THREE.Group(),body=new THREE.Mesh(new THREE.BoxGeometry(300,560,190),new THREE.MeshStandardMaterial({color:0xb5121b,roughness:.35,metalness:.25}));body.position.y=280;V.add(body);
   const shelfT=canvasTex(256,384,b=>{b.fillStyle='#0d0f14';b.fillRect(0,0,256,384);const C=['#e3262d','#f2f2f2','#2a6fe0','#f0a020','#2ea44f','#7a2ad0'];for(let r=0;r<5;r++){b.fillStyle='#444';b.fillRect(0,64+r*72,256,5);for(let i=0;i<5;i++){const x=18+i*48,y=24+r*72;b.fillStyle=C[(r*2+i)%6];b.fillRect(x,y,30,40);b.fillStyle='rgba(255,255,255,.45)';b.fillRect(x+4,y+3,5,34);b.fillStyle='#bbb';b.fillRect(x,y,30,4)}}});
@@ -66,7 +76,9 @@ function buildMetro(){const G=new THREE.Group(),rnd=(a=>()=>(a=(a*16807)%2147483
    b.lineWidth=1.4;for(let r=20;r<140;r+=26){b.beginPath();for(let i=0;i<=24;i++){const a=i/24*6.28,rr=r*(.8+rnd()*.4);b.lineTo(cx+Math.cos(a)*rr,cy+Math.sin(a)*rr)}b.stroke()}const q=b.createRadialGradient(cx,cy,0,cx,cy,40);q.addColorStop(0,'rgba(140,10,15,.85)');q.addColorStop(1,'rgba(140,10,15,0)');b.fillStyle=q;b.fillRect(0,0,256,512)});
   const ck=new THREE.Mesh(new THREE.PlaneGeometry(190,380),new THREE.MeshBasicMaterial({map:crackT,transparent:true,depthWrite:false}));ck.position.set(-35,330,98);ck.visible=false;V.add(ck);
   const top=new THREE.Mesh(new THREE.PlaneGeometry(280,60),new THREE.MeshBasicMaterial({map:canvasTex(256,64,b=>{b.fillStyle='#fff';b.fillRect(0,0,256,64);b.fillStyle='#b5121b';b.font='900 30px Arial';b.textAlign='center';b.textBaseline='middle';b.fillText('BIBITE FRESCHE',128,34)}),toneMapped:false}));top.position.set(0,515,96);V.add(top);
-  V.position.set(M.VX,0,-250);G.add(V);M.vend=V;M.crack=ck;M.cans=[]}
+  V.position.set(M.VX,0,-250);G.add(V);M.vend=V;M.crack=ck;M.cans=[];
+  if(vmM){// modello Meshy dei due distributori (blu e giallo): sostituisce quello fatto col codice; il vetro crepato va su quello blu
+   const W=fitModel(vmM,{h:540});for(const o of[...V.children])if(o!==ck)V.remove(o);V.add(W);const w=W.userData.w,d=W.userData.d;ck.position.set(-w*.275,330,d/2+4);ck.scale.set(.85,.8,1);V.position.x=M.VX+w*.275;V.position.z=-260}}
  // tabellone degli arrivi appeso al soffitto (LED arancioni)
  {const cv=document.createElement('canvas');cv.width=512;cv.height=96;const tx=new THREE.CanvasTexture(cv);tx.colorSpace=THREE.SRGBColorSpace;const B=new THREE.Group();const box=new THREE.Mesh(new THREE.BoxGeometry(560,120,40),new THREE.MeshStandardMaterial({color:0x1a1a1c,metalness:.5,roughness:.5}));B.add(box);
   const scr=new THREE.Mesh(new THREE.PlaneGeometry(520,96),new THREE.MeshBasicMaterial({map:tx,toneMapped:false}));scr.position.z=21;B.add(scr);for(const x of[-200,200]){const r=new THREE.Mesh(new THREE.CylinderGeometry(3,3,330,6),hous);r.position.set(x,225,0);B.add(r)}
@@ -88,11 +100,11 @@ function metroDraw(){if(!METRO.G||curArena!=='metro')return;const M=METRO,S=INTE
  if(M.sig){const g=arr;M.sig.lr.material.color.set(g?0x3a0806:0xff2a1a);M.sig.lg.material.color.set(g?0x2aff5a:0x103a18)}
  if(M.vend&&S){const a=tick-S.box.t;M.vend.rotation.x=a>=0&&a<90?-.05*Math.exp(-a/14)*Math.sin(a*.55):0;M.crack.visible=S.box.t>0&&a>=0&&a<900;
   // a ogni colpo cade una lattina dallo sportello
-  if(a>=0&&a<20&&M.lastBox!==S.box.t){M.lastBox=S.box.t;const c=new THREE.Mesh(new THREE.CylinderGeometry(14,14,44,12),new THREE.MeshStandardMaterial({color:[0xe3262d,0x2a6fe0,0xf0a020][M.cans.length%3],metalness:.7,roughness:.3}));c.position.set(M.VX-20,60,-150);METRO.G.add(c);M.cans.push({m:c,vx:(Math.random()-.5)*5,vy:6,vz:6+Math.random()*3,r:(Math.random()-.5)*.3});if(M.cans.length>8){const o=M.cans.shift();METRO.G.remove(o.m)}sfx('lattina')}
+  if(a>=0&&a<20&&M.lastBox!==S.box.t){M.lastBox=S.box.t;const c=new THREE.Mesh(new THREE.CylinderGeometry(14,14,44,12),new THREE.MeshStandardMaterial({color:[0xe3262d,0x2a6fe0,0xf0a020][M.cans.length%3],metalness:.7,roughness:.3}));c.position.set(M.VX,40,-150);METRO.G.add(c);M.cans.push({m:c,vx:(Math.random()-.5)*5,vy:6,vz:6+Math.random()*3,r:(Math.random()-.5)*.3});if(M.cans.length>8){const o=M.cans.shift();METRO.G.remove(o.m)}sfx('lattina')}
   for(const c of M.cans){if(c.vy===0&&c.vx===0)continue;c.vy-=.8;c.m.position.x+=c.vx;c.m.position.y+=c.vy;c.m.position.z+=c.vz;c.m.rotation.z+=c.r;if(c.m.position.y<14){c.m.position.y=14;c.vy=Math.abs(c.vy)>3?-c.vy*.35:0;c.vx*=.7;c.vz*=.7;c.m.rotation.x=Math.PI/2;if(c.vy===0){c.vx=0;c.vz=0}}}}}
 // ---------- il treno: due carrozze, ognuna fatta di due metà (destra e sinistra) che si possono aprire ----------
 const TR={L:4600,gap:70,Wd:900,cars:[],G:null,lights:[]};
-function buildTrain(){if(TR.G)return TR.G;const G=new THREE.Group(),M=METRO,y0=-M.TD+60,H=1020,hw=TR.Wd/2,rnd=(a=>()=>(a=(a*16807)%2147483647)/2147483647)(3131);
+function buildTrain(){if(TR.G)return TR.G;if(OGG.treno){try{return buildTrainModel()}catch(e){console.warn('treno',e)}}const G=new THREE.Group(),M=METRO,y0=-M.TD+60,H=1020,hw=TR.Wd/2,rnd=(a=>()=>(a=(a*16807)%2147483647)/2147483647)(3131);
  const sideT=canvasTex(2048,512,b=>{b.fillStyle='#e9ebec';b.fillRect(0,0,2048,512);b.fillStyle='#b3161b';b.fillRect(0,360,2048,40);b.fillStyle='#1d2a44';b.fillRect(0,400,2048,16);
   for(let i=0;i<6;i++){const x=40+i*335;if(i===2||i===4){b.fillStyle='#c9cdd0';b.fillRect(x,70,150,330);b.fillStyle='#2b3a4a';b.fillRect(x+12,90,56,200);b.fillRect(x+82,90,56,200);b.fillStyle='#e8c24a';b.fillRect(x+12,300,126,8)}else{const q=b.createLinearGradient(0,90,0,300);q.addColorStop(0,'#fff6d8');q.addColorStop(1,'#d9c89a');b.fillStyle='#22262b';b.fillRect(x-4,86,288,218);b.fillStyle=q;b.fillRect(x,90,280,210);b.fillStyle='rgba(60,50,40,.35)';for(let k=0;k<3;k++)b.fillRect(x+20+k*90,190,50,110)}}
   b.fillStyle='rgba(0,0,0,.12)';for(let i=0;i<60;i++)b.fillRect(rnd()*2048,rnd()*512,2+rnd()*60,1)});
@@ -118,6 +130,16 @@ function buildTrain(){if(TR.G)return TR.G;const G=new THREE.Group(),M=METRO,y0=-
  for(const dz of[-300,300]){const f=new THREE.Sprite(new THREE.SpriteMaterial({map:flT,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false}));f.scale.set(520,520,1);f.position.set(-30,y0+300,dz);G.add(f);TR.lights.push(f)}
  const hl=new LProxy(0xfff2d0,0,3200,1);hl.position.set(-200,y0+400,0);G.add(hl);TR.hl=hl;
  G.visible=false;scene.add(G);TR.G=G;return G}
+// treno dal modello Meshy (carrozza della metro con la cabina a ogni capo): ruotato col muso verso -x, appoggiato sulle rotaie
+function buildTrainModel(){const G=new THREE.Group(),M=METRO,y0=-M.TD+46;
+ const W=fitModel(OGG.treno,{w:4200,ry:Math.PI});const L=W.userData.w;TR.L=L;TR.Wd=W.userData.d;W.position.set(L/2,y0,0);const tmp=new THREE.Group();tmp.add(W);
+ const halves=splitZ(tmp,0);// metà 0: z>=0 (verso la banchina), metà 1: z<0 (verso il muro)
+ for(let ci=0;ci<2;ci++){const car={halves:[]};[1,-1].forEach((s,h)=>{const Hf=ci?halves[h].clone():halves[h],P=new THREE.Group();P.add(Hf);
+   // luce dentro la carrozza: si vede quando le due metà si aprono
+   const lp=new THREE.Mesh(new THREE.BoxGeometry(L-500,8,30),new THREE.MeshBasicMaterial({color:0xfff2d0,toneMapped:false}));lp.position.set(L/2,y0+W.userData.h-90,s*TR.Wd*.25);Hf.add(lp);P.userData={s,Hf};G.add(P);car.halves.push(P)});TR.cars.push(car)}
+ const flT=canvasTex(256,256,b=>{const q=b.createRadialGradient(128,128,0,128,128,128);q.addColorStop(0,'rgba(255,255,240,1)');q.addColorStop(.2,'rgba(255,250,210,.8)');q.addColorStop(1,'rgba(255,240,200,0)');b.fillStyle=q;b.fillRect(0,0,256,256)});
+ for(const dz of[-TR.Wd*.3,TR.Wd*.3]){const f=new THREE.Sprite(new THREE.SpriteMaterial({map:flT,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false}));f.scale.set(480,480,1);f.position.set(-30,y0+W.userData.h*.28,dz);G.add(f);TR.lights.push(f)}
+ const hl=new LProxy(0xfff2d0,0,3200,1);hl.position.set(-200,y0+400,0);G.add(hl);TR.hl=hl;G.visible=false;scene.add(G);TR.G=G;return G}
 // posizione del treno: xf = muso della prima carrozza; le metà si aprono di "op" (0..1) a partire dal punto d'impatto XI
 function trainSet(xf,XI,T){const M=METRO;TR.G.position.set(0,0,M.TZ);let x=xf;TR.cars.forEach((car,ci)=>{const past=XI-x;// quanto la carrozza è già passata oltre il punto d'impatto
   for(const P of car.halves){const s=P.userData.s,o=past>0?1-Math.exp(-past/230):0,d=o*560,j=o>0&&o<.98?Math.sin(T*1.7+ci*2+s)*6:0;
@@ -179,4 +201,4 @@ function fTreno(T,k,v,f){propsInit();const M=METRO,TZ=M.TZ,TD=M.TD,ez=x=>{x=Math
  if(T===TU+34){k.y=0;k.zO=k.zc=0;k.yawO=null;sfx('thud');dust(k.x,4)}
  if(T===TU+50){say('ACCOPPALO',420)}
  if(T===TU+170){TR.G.visible=false;endWin(k)}}
-if(typeof FATF_EXTRA!=='undefined'){FATF_EXTRA.treno=fTreno;FAT_INFO.treno=['Metro Stesicoro','Capolinea']}
+if(typeof FATF_EXTRA!=='undefined'){FATF_EXTRA.treno=fTreno;FAT_INFO.treno=['Metro Stesicoro','Capolinea'];OGGK.treno=['treno']}
