@@ -3,7 +3,7 @@
 // Interazione: il distributore di bibite (afferri l'avversario e gli sbatti la testa sul vetro, come la macchina della boxe).
 // Accoppalo della metro (tasto Interazione con FINISCILO!): il vincitore salta sui binari con l'avversario, glielo tiene davanti
 // al treno che arriva e il treno gli si spacca addosso in due metà (come Omni-Man in Invincible). Solo grafica, tranne la presa al distributore.
-const METRO={VX:1150,TZ:-910,PE:-330,TD:360,WZ:-1520,G:null,vend:null,crack:null,board:null,train:null,sig:null};
+const METRO={VX:1150,TZ:-1000,TZ2:-1720,PE:-330,TD:360,WZ:-2250,G:null,vend:null,crack:null,board:null,train:null,sig:null};
 // profondità del pavimento sotto un punto (fossa dei binari): serve a sangue, schegge e pezzi che cadono dentro la fossa
 function floorDrop(z){return curArena==='metro'&&z!=null&&z<METRO.PE?METRO.TD:0}
 // adatta un modello caricato: misura, scala e appoggio (base a y=0, centrato in x e z), dentro un gruppo
@@ -35,9 +35,9 @@ async function buildMetro(){const [vmM]=await Promise.all([loadOgg('distributori
  const lip=new THREE.Mesh(new THREE.BoxGeometry(7000,24,50),new THREE.MeshStandardMaterial({color:0x2a2a2a,roughness:.5}));lip.position.set(900,-12,M.PE+5);G.add(lip);
  const gravT=canvasTex(512,512,b=>{b.fillStyle='#3b3835';b.fillRect(0,0,512,512);for(let i=0;i<9000;i++){const v=40+rnd()*90|0;b.fillStyle=`rgb(${v},${v-4},${v-8})`;b.beginPath();b.arc(rnd()*512,rnd()*512,1+rnd()*4,0,7);b.fill()}});gravT.wrapS=gravT.wrapT=THREE.RepeatWrapping;gravT.repeat.set(20,4);
  const gr=new THREE.Mesh(new THREE.PlaneGeometry(9000,M.PE-M.WZ+40),new THREE.MeshStandardMaterial({map:gravT,roughness:.95}));gr.rotation.x=-Math.PI/2;gr.position.set(900,-M.TD,(M.PE+M.WZ)/2);gr.receiveShadow=true;G.add(gr);
- {const n=46,sl=new THREE.InstancedMesh(new THREE.BoxGeometry(80,26,780),new THREE.MeshStandardMaterial({color:0x5d5852,roughness:.85}),n),m=new THREE.Matrix4();for(let i=0;i<n;i++){m.makeTranslation(-3200+i*210,-M.TD+13,M.TZ);sl.setMatrixAt(i,m)}G.add(sl)}
+ {const n=46,sl=new THREE.InstancedMesh(new THREE.BoxGeometry(80,26,780),new THREE.MeshStandardMaterial({color:0x5d5852,roughness:.85}),n),m=new THREE.Matrix4();for(let i=0;i<n;i++){m.makeTranslation(-3200+i*210,-M.TD+13,M.TZ);sl.setMatrixAt(i,m)}G.add(sl);const s2=sl.clone();s2.position.z=M.TZ2-M.TZ;G.add(s2)}
  const steel=new THREE.MeshStandardMaterial({color:0x9a9a9e,roughness:.3,metalness:.85});
- for(const dz of[-255,255]){const r=new THREE.Mesh(new THREE.BoxGeometry(9000,46,26),steel);r.position.set(900,-M.TD+26+23,M.TZ+dz);G.add(r)}
+ for(const z0 of[M.TZ,M.TZ2])for(const dz of[-255,255]){const r=new THREE.Mesh(new THREE.BoxGeometry(9000,46,26),steel);r.position.set(900,-M.TD+26+23,z0+dz);G.add(r)}
  // parete di fondo: pannelli smaltati chiari, fascia rossa, cartelli STESICORO e manifesti
  const wallT=canvasTex(1024,512,b=>{b.fillStyle='#d9d6cf';b.fillRect(0,0,1024,512);for(let x=0;x<1024;x+=128)for(let y=0;y<512;y+=128){const v=rnd()*14|0;b.fillStyle=`rgba(${v},${v},${v},.08)`;b.fillRect(x+2,y+2,124,124)}
   b.strokeStyle='rgba(90,90,90,.45)';b.lineWidth=3;for(let x=0;x<=1024;x+=128){b.beginPath();b.moveTo(x,0);b.lineTo(x,512);b.stroke()}for(let y=0;y<=512;y+=128){b.beginPath();b.moveTo(0,y);b.lineTo(1024,y);b.stroke()}
@@ -57,9 +57,9 @@ async function buildMetro(){const [vmM]=await Promise.all([loadOgg('distributori
  // canalina dei cavi lungo la parete e luci di servizio
  const tray=new THREE.Mesh(new THREE.BoxGeometry(9000,30,40),new THREE.MeshStandardMaterial({color:0x3b3d40,metalness:.5,roughness:.5}));tray.position.set(900,-120,M.WZ+30);G.add(tray);
  // soffitto e neon (due file: sopra la banchina e sopra i binari)
- const ceil=new THREE.Mesh(new THREE.PlaneGeometry(9000,2400),new THREE.MeshStandardMaterial({color:0x2f2f33,roughness:.9}));ceil.rotation.x=Math.PI/2;ceil.position.set(900,1180,-500);G.add(ceil);
+ const ceil=new THREE.Mesh(new THREE.PlaneGeometry(9000,2400),new THREE.MeshStandardMaterial({color:0x2f2f33,roughness:.9}));ceil.rotation.x=Math.PI/2;ceil.position.set(900,1180,-900);ceil.scale.y=1.5;G.add(ceil);
  const neonM=new THREE.MeshBasicMaterial({color:0xf4f8ff,toneMapped:false}),hous=new THREE.MeshStandardMaterial({color:0x555559,metalness:.4,roughness:.5});
- for(const z of[-120,M.TZ])for(let x=-1400;x<=3200;x+=460){const h=new THREE.Mesh(new THREE.BoxGeometry(330,14,46),hous);h.position.set(x,1150,z);G.add(h);const n=new THREE.Mesh(new THREE.BoxGeometry(300,8,22),neonM);n.position.set(x,1140,z);G.add(n)}
+ for(const z of[-120,M.TZ,M.TZ2])for(let x=-1400;x<=3200;x+=460){const h=new THREE.Mesh(new THREE.BoxGeometry(330,14,46),hous);h.position.set(x,1150,z);G.add(h);const n=new THREE.Mesh(new THREE.BoxGeometry(300,8,22),neonM);n.position.set(x,1140,z);G.add(n)}
  // colonne alle estremità della banchina: i muri da cui si rimbalza (in partita il bordo è a 90 e a 1710)
  const colM=new THREE.MeshStandardMaterial({map:wallT.clone(),roughness:.35});colM.map.repeat.set(.5,1.6);colM.map.needsUpdate=true;
  for(const x of[-40,1840]){const c=new THREE.Mesh(new THREE.BoxGeometry(170,1200,170),colM);c.position.set(x,600,-150);c.castShadow=true;G.add(c);const b=new THREE.Mesh(new THREE.BoxGeometry(186,40,186),new THREE.MeshStandardMaterial({color:0x2a2a2a,roughness:.5}));b.position.set(x,20,-150);G.add(b)}
@@ -84,12 +84,12 @@ async function buildMetro(){const [vmM]=await Promise.all([loadOgg('distributori
   const scr=new THREE.Mesh(new THREE.PlaneGeometry(520,96),new THREE.MeshBasicMaterial({map:tx,toneMapped:false}));scr.position.z=21;B.add(scr);for(const x of[-200,200]){const r=new THREE.Mesh(new THREE.CylinderGeometry(3,3,330,6),hous);r.position.set(x,225,0);B.add(r)}
   B.position.set(900,930,-380);G.add(B);M.board={cv,tx,last:''}}
  // gallerie ai due lati: muro con l'arco nero, segnale luminoso
- const tun=x=>{const sh=new THREE.Shape();sh.moveTo(-1200,-M.TD);sh.lineTo(1200,-M.TD);sh.lineTo(1200,1200);sh.lineTo(-1200,1200);sh.lineTo(-1200,-M.TD);const h=new THREE.Path();h.moveTo(-500,-M.TD);h.lineTo(500,-M.TD);h.lineTo(500,560);h.absarc(0,560,500,0,Math.PI,false);h.lineTo(-500,-M.TD);sh.holes.push(h);
-  const m=new THREE.Mesh(new THREE.ShapeGeometry(sh,16),new THREE.MeshStandardMaterial({color:0x4a4845,roughness:.9,side:THREE.DoubleSide}));m.rotation.y=Math.PI/2;m.position.set(x,0,M.TZ);G.add(m);
-  const dk=new THREE.Mesh(new THREE.BoxGeometry(3000,1500,1100),new THREE.MeshBasicMaterial({color:0x050506,side:THREE.BackSide}));dk.position.set(x+(x>900?1500:-1500),300,M.TZ);G.add(dk)};
+ const tun=x=>{const sh=new THREE.Shape();sh.moveTo(-1200,-M.TD);sh.lineTo(1200,-M.TD);sh.lineTo(1200,1200);sh.lineTo(-1200,1200);sh.lineTo(-1200,-M.TD);const h=new THREE.Path();h.moveTo(-700,-M.TD);h.lineTo(700,-M.TD);h.lineTo(700,500);h.absarc(0,500,700,0,Math.PI,false);h.lineTo(-700,-M.TD);sh.holes.push(h);
+  const m=new THREE.Mesh(new THREE.ShapeGeometry(sh,16),new THREE.MeshStandardMaterial({color:0x4a4845,roughness:.9,side:THREE.DoubleSide}));m.rotation.y=Math.PI/2;m.position.set(x,0,(M.TZ+M.TZ2)/2);G.add(m);
+  const dk=new THREE.Mesh(new THREE.BoxGeometry(3000,1500,1500),new THREE.MeshBasicMaterial({color:0x050506,side:THREE.BackSide}));dk.position.set(x+(x>900?1500:-1500),300,(M.TZ+M.TZ2)/2);G.add(dk)};
  tun(-1500);tun(3300);
  {const S=new THREE.Group(),bx=new THREE.Mesh(new THREE.BoxGeometry(40,110,40),new THREE.MeshStandardMaterial({color:0x111}));S.add(bx);const lr=new THREE.Mesh(new THREE.SphereGeometry(13,12,8),new THREE.MeshBasicMaterial({color:0xff2a1a,toneMapped:false}));lr.position.set(0,26,22);S.add(lr);const lg=new THREE.Mesh(new THREE.SphereGeometry(13,12,8),new THREE.MeshBasicMaterial({color:0x103a18,toneMapped:false}));lg.position.set(0,-24,22);S.add(lg);
-  S.position.set(3200,420,M.TZ+520);S.rotation.y=-Math.PI/2;G.add(S);M.sig={lr,lg}}
+  S.position.set(3200,420,M.TZ+560);S.rotation.y=-Math.PI/2;G.add(S);M.sig={lr,lg}}
  // luci (segnaposto: le luci vere sono poche e condivise)
  for(const x of[300,1500]){const l=new LProxy(0xe8f0ff,1.1,2200,1.1);l.position.set(x,1000,-300);G.add(l)}
  M.G=G;G.visible=false;scene.add(G);ARENAS.metro=G}
@@ -142,8 +142,8 @@ function buildTrainModel(){const G=new THREE.Group(),M=METRO,y0=-M.TD+46;
  const hl=new LProxy(0xfff2d0,0,3200,1);hl.position.set(-200,y0+400,0);G.add(hl);TR.hl=hl;G.visible=false;scene.add(G);TR.G=G;return G}
 // posizione del treno: xf = muso della prima carrozza; le metà si aprono di "op" (0..1) a partire dal punto d'impatto XI
 function trainSet(xf,XI,T){const M=METRO;TR.G.position.set(0,0,M.TZ);let x=xf;TR.cars.forEach((car,ci)=>{const past=XI-x;// quanto la carrozza è già passata oltre il punto d'impatto
-  for(const P of car.halves){const s=P.userData.s,o=past>0?1-Math.exp(-past/230):0,d=o*560,j=o>0&&o<.98?Math.sin(T*1.7+ci*2+s)*6:0;
-   P.position.set(x,j,s*d);P.rotation.set(s*-.09*o,s*.05*o,(o>0?Math.sin(T*.9+ci)*.012:0))}x+=TR.L+TR.gap});
+  for(const P of car.halves){const s=P.userData.s,o=past>0?1-Math.exp(-past/230):0,d=o*390,j=o>0&&o<.98?Math.sin(T*1.7+ci*2+s)*6:0;
+   P.position.set(x,j,s*d);P.rotation.set(s*-.035*o,s*.02*o,(o>0?Math.sin(T*.9+ci)*.012:0))}x+=TR.L+TR.gap});
  for(const f of TR.lights)f.position.x=xf-30;TR.hl.position.x=xf-200}
 // ---------- Accoppalo della metro ----------
 function tromba(){if(typeof ac==='undefined'||!ac||ac.state!=='running')return;try{const t=ac.currentTime,out=window.__out||ac.destination,lp=ac.createBiquadFilter(),g=ac.createGain();lp.type='lowpass';lp.frequency.value=1500;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.16,t+.05);g.gain.setValueAtTime(.16,t+1.1);g.gain.linearRampToValueAtTime(0,t+1.3);lp.connect(g);g.connect(out);
@@ -183,7 +183,7 @@ function fTreno(T,k,v,f){propsInit();const M=METRO,TZ=M.TZ,TD=M.TD,ez=x=>{x=Math
  if(T>TI&&T<TI+95&&!v.gone){const u=(T-TI)/95;tintOn(v,.35+.45*u,0x5a0008,0x000000);if(T%3===0){v.fpose.n=[(Math.random()-.3)*260,-200+(Math.random()-.5)*200];v.fpose.f=[(Math.random()-.3)*260,-150+(Math.random()-.5)*200];v.fpose.hd=-30+Math.random()*50;v.fpose.t=-14+Math.random()*24}}
  if(T>TI&&xf+2*(TR.L+TR.gap)>XI-200){// scintille sul taglio, sulla banchina e sul muro; sangue e schegge trascinati dal treno
   for(let i=0;i<6;i++)fx.push({x:XI+20+Math.random()*40,y:GROUND-60-Math.random()*900+TD*.4,z:TZ+(Math.random()<.5?-1:1)*(60+Math.random()*80),vz:(Math.random()-.5)*14,vx:-6-Math.random()*22,vy:-Math.random()*10,l:14+Math.random()*12,c:Math.random()<.5?'#ffd27a':'#fff4c0',r:1.2+Math.random()*2,g:.4,glow:1});
-  for(let i=0;i<4;i++){const xs=XI-Math.random()*1800;fx.push({x:xs,y:GROUND-6,z:M.PE+10,vz:4+Math.random()*8,vx:-4-Math.random()*14,vy:-3-Math.random()*8,l:16+Math.random()*12,c:'#ffcf6a',r:1.4+Math.random()*2,g:.45,glow:1});fx.push({x:xs,y:GROUND-200-Math.random()*700,z:M.WZ+20,vz:Math.random()*6,vx:-4-Math.random()*14,vy:-2-Math.random()*6,l:16+Math.random()*12,c:'#ffcf6a',r:1.4+Math.random()*2,g:.45,glow:1})}
+  for(let i=0;i<4;i++){const xs=XI-Math.random()*1800;fx.push({x:xs,y:GROUND-6,z:M.PE+10,vz:4+Math.random()*8,vx:-4-Math.random()*14,vy:-3-Math.random()*8,l:16+Math.random()*12,c:'#ffcf6a',r:1.4+Math.random()*2,g:.45,glow:1});fx.push({x:xs,y:GROUND-200-Math.random()*700,z:M.TZ2+40,vz:Math.random()*6,vx:-4-Math.random()*14,vy:-2-Math.random()*6,l:16+Math.random()*12,c:'#ffcf6a',r:1.4+Math.random()*2,g:.45,glow:1})}
   if(T%2===0&&!v.gone){const hp=headW(v);for(let i=0;i<5;i++)fx.push({x:hp.x,y:GROUND-hp.y+(Math.random()-.2)*300,z:TZ+(Math.random()-.5)*120,vz:(Math.random()-.5)*10,vx:-10-Math.random()*30,vy:-Math.random()*5,l:40+Math.random()*30,c:Math.random()<.3?'#6d0a12':'#c8101f',r:1.5+Math.random()*3.5,g:.45,blood:1,stain:1})}
   if(T%3===0)fx.push({x:XI,y:GROUND-200-Math.random()*600,z:TZ+(Math.random()-.5)*400,vz:(Math.random()-.5)*16,vx:-8-Math.random()*20,vy:-4-Math.random()*8,l:40+Math.random()*30,c:Math.random()<.5?'#9aa0a6':'#cfe9ff',r:3+Math.random()*5,g:.55,chunk:1});
   if(T%9===0)sfx('lamiera');if(T%7===0)sfx('sgommata');shake=Math.max(shake,10)}
