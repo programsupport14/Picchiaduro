@@ -88,6 +88,8 @@ function animLayer(c,R,M,PROC,px,py,pz){
     if(c.block&&!c.m&&MOCAP.block){clip=MOCAP.block;if(!A.bk)A.bk=tick;const H=clip.hold||clip.n-1;f=Math.min(H,(tick-A.bk)*1.5);fp=Math.max(0,Math.min(H,(tick-1-A.bk)*1.5));src='block';A.blend=5}
     else if(tick-A.land<26&&!c.m&&!c.block&&!c.crouch){clip=MOCAP.land;f=(tick-A.land)/2;fp=f-.5;src='land'+A.land;A.blend=6}
     // passi solo se il giocatore cammina davvero (levetta/frecce): spinto da un colpo o dal contraccolpo resta in guardia e scivola, niente passo a metà con il ginocchio alzato
+    // corsa (doppio avanti): clip di corsa Meshy, il ritmo segue la velocità
+    else if(c.run&&MOCAP.run&&Math.abs(c.vx)>6&&Math.sign(c.vx)*c.f>0&&!c.m&&c.inp&&(c.inp.left||c.inp.right)){clip=MOCAP.run;const rate=Math.min(1.5,Math.max(.85,Math.abs(c.vx)*60/SCL/clip.vel));A.wph+=dt*rate/2;f=A.wph;fp=f-rate/2;src='run';A.blend=7}
     else if(Math.abs(c.vx)>.5&&!c.m&&c.inp&&(c.inp.left||c.inp.right)){const fw=Math.sign(c.vx)*c.f>0;clip=fw?MOCAP.walkF:MOCAP.walkB;const rate=Math.min(c.run?2.6:1.75,Math.max(.7,Math.abs(c.vx)*60/SCL/Math.abs(clip.vel)));A.wph+=dt*rate/2;f=A.wph;fp=f-rate/2;src=fw?'walkF':'walkB';A.blend=10}
     else{clip=MOCAP.guard;f=A.gph;fp=f;src='guard';A.blend=11}}}}
  if(src!=='rag'&&A.rag&&c.m!=='ko')A.rag=null;
@@ -112,7 +114,7 @@ function animLayer(c,R,M,PROC,px,py,pz){
  for(const k of AK)FIN[k].copy(A.out[k]);fHip.copy(A.hip);
  const live=src!=='rag'&&src!=='proc',Tx=c.f*.57,Tz=.82,sm5=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*t*(t*(t*6-15)+10)};
  const isG=src==='guard'||src.startsWith('walk'),mv=live&&c.m&&MOVECLIP[c.m]?c.m:null,punch=mv&&mv!=='kick'&&mv!=='spazzata'&&mv!=='spartan'&&mv!=='stagger'&&mv!=='flykick';
- lerpA(A,'gw',live&&!mv&&src!=='block'&&src!=='kof'&&!c.fclip&&!c.dance?(c.m==='hurt'?.45:1):0,src==='block'?.5:.2,dt);lerpA(A,'sw',isG?1:src.startsWith('land')?.8:punch?.6:0,.18,dt);lerpA(A,'pw',punch?1:0,.3,dt);lerpA(A,'kw',(mv==='kick'||mv==='spartan')?1:0,.25,dt);
+ lerpA(A,'gw',live&&!mv&&src!=='block'&&src!=='kof'&&!c.fclip&&!c.dance?(c.m==='hurt'?.45:src==='run'?.3:1):0,src==='block'?.5:.2,dt);lerpA(A,'sw',isG?1:src.startsWith('land')?.8:punch?.6:0,.18,dt);lerpA(A,'pw',punch?1:0,.3,dt);lerpA(A,'kw',(mv==='kick'||mv==='spartan')?1:0,.25,dt);
  // estensione di braccia e gambe verso l'avversario, misurata sulla clip: guida la rotazione del tronco
  const ext=(a,b)=>{inV.copy(DIRS[a]).applyQuaternion(FIN[a]);inV2.copy(DIRS[b]).applyQuaternion(FIN[b]);return((inV.x+inV2.x)*Tx+(inV.z+inV2.z)*Tz)/2};
  const eR=sm5(.5,.9,ext('uR','lR')),eL=sm5(.5,.9,ext('uL','lL')),kR=sm5(.25,.7,ext('tR','sR')),kL=sm5(.25,.7,ext('tL','sL')),lead=c.f>0?'L':'R';
@@ -163,7 +165,7 @@ function animLayer(c,R,M,PROC,px,py,pz){
    RX.setFromEuler(qe.set(KA.lean*w,0,0));for(const k of['spine','neck','head','uR','lR','uL','lL'])FIN[k].premultiply(RX);RX.setFromEuler(qe.set(-KA.neck*w,0,0));FIN.neck.premultiply(RX);FIN.head.premultiply(RX)}}
  // 5b) corsa (busto in avanti) e scatto indietro (saltello)
  {lerpA(A,'rw',live&&c.run&&Math.abs(c.vx)>6&&c.y===0&&!c.m?1:0,.25,dt);lerpA(A,'dw',live&&c.dash>0?1:0,.45,dt);const UK=['spine','neck','head','uR','lR','uL','lL'];
-  if(A.rw>.001){const w=A.rw;RX.setFromEuler(qe.set(.3*w,0,0));for(const k of UK)FIN[k].premultiply(RX);RX.setFromEuler(qe.set(-.18*w,0,0));FIN.neck.premultiply(RX);FIN.head.premultiply(RX);fHip.y-=.03*w;fHip.z+=.05*w}
+  if(A.rw>.001){const w=A.rw*(src==='run'?.3:1);RX.setFromEuler(qe.set(.3*w,0,0));for(const k of UK)FIN[k].premultiply(RX);RX.setFromEuler(qe.set(-.18*w,0,0));FIN.neck.premultiply(RX);FIN.head.premultiply(RX);fHip.y-=.03*w;fHip.z+=.05*w}
   if(A.dw>.001){const w=A.dw,hop=Math.sin((c.dash>0?1-c.dash/13:1)*Math.PI);fHip.y+=.08*hop*w;RX.setFromEuler(qe.set(-.14*w,0,0));for(const k of UK)FIN[k].premultiply(RX);for(const sd of'RL'){FIN['t'+sd].premultiply(RX.setFromEuler(qe.set(-.32*hop*w,0,0)));FIN['s'+sd].premultiply(RX.setFromEuler(qe.set(.55*hop*w,0,0)))}}}
  // 6) accovacciata e parata: avambracci verticali davanti al viso, gomiti stretti, sobbalzo quando arriva il colpo
  {lerpA(A,'cw',c.crouch&&!c.m&&c.y===0&&live?1:0,.25,dt);lerpA(A,'bw',c.block&&!c.m&&live?1:0,.35,dt);
