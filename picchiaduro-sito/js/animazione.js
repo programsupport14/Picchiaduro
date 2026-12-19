@@ -1,5 +1,5 @@
 // KA: regolazioni gambe (punta del ginocchio, parata: bacino indietro/giù, coscia, stinco)
-const KA={kmax:18,toe:.3,bz:.09,by:.025,bt:.15,bs:.2};
+const KA={kb:.28,ab:.06,bo:0,kmax:26,bob:1,toe:.3,bz:.09,by:.025,bt:.15,bs:.2};
 // animazione.js: strato visivo sopra la logica 2D. Sceglie per ogni lottatore tra motion capture (CMU), pose procedurali
 // e ragdoll, con dissolvenze, poi aggiunge le reazioni ai colpi. Non cambia la simulazione: l'online resta deterministico.
 let MOCAP=null;const AK=['hips','spine','neck','head','uR','lR','tR','sR','fR','uL','lL','tL','sL','fL'];
@@ -15,7 +15,7 @@ function sampleClip(cl,f,out,root){const n=cl.n;let i0,i1;if(cl.loop){f=((f%n)+n
  for(const k of AK){anQ1.fromArray(cl.q[k],i0*4);anQ2.fromArray(cl.q[k],i1*4);out[k].copy(anQ1).slerp(anQ2,u)}
  const r=cl.root;root.set(r[i0*3]+(r[i1*3]-r[i0*3])*u,r[i0*3+1]+(r[i1*3+1]-r[i0*3+1])*u,r[i0*3+2]+(r[i1*3+2]-r[i0*3+2])*u)}
 // mosse col motion capture: il picco della clip cade nel fotogramma logico in cui il colpo va a segno
-const MOVECLIP={flykick:{c:'flykick',lin:1},combo:{c:'combo',lin:1},jab:{c:'jabB',hit:5},cross:{c:'montante',hit:11},spazzata:{c:'spazzata',hit:20},special:{c:'special',hit:13},kick:{c:'kick',hit:12},spartan:{c:'spartan',hit:20},stagger:{c:'colpito',lin:1}};
+const MOVECLIP={montanteV:{c:'montante',hit:10},arpione:{c:'special',hit:10},lanterna:{c:'special',hit:12},flykick:{c:'flykick',lin:1},combo:{c:'combo',lin:1},jab:{c:'jabB',hit:5},cross:{c:'montante',hit:11},spazzata:{c:'spazzata',hit:20},special:{c:'special',hit:13},kick:{c:'kick',hit:12},spartan:{c:'spartan',hit:20},stagger:{c:'colpito',lin:1}};
 const moveLen=id=>MOVES[id].keys.reduce((a,k)=>a+k[0],0);
 const herm=(p0,p1,m0,m1,L,x)=>{const u=x/L,u2=u*u,u3=u2*u;return(2*u3-3*u2+1)*p0+(u3-2*u2+u)*L*m0+(-2*u3+3*u2)*p1+(u3-u2)*L*m1};
 function warpT(t,T,hit,cl){const pk=cl.peak,e=cl.n-1,L2=Math.max(1,T-hit),s0=pk/hit,s2=(e-pk)/L2,dh=s0+s2>0?2*s0*s2/(s0+s2):0;if(t<=0)return 0;if(t<=hit)return herm(0,pk,s0*.4,dh,hit,t);if(t>=T)return e;return herm(pk,e,dh,s2*.5,L2,t-hit)}
@@ -148,10 +148,14 @@ function animLayer(c,R,M,PROC,px,py,pz){
   if(A.jd){RX.setFromEuler(qe.set(A.jd*Math.PI*2*sm5(.1,.86,u),0,0));for(const k of AK)FIN[k].premultiply(RX);fHip.y+=.12*tk}}
  else if(src.startsWith('land')){const a=tick-A.land,e=.9*(a/3)*Math.exp(1-a/3);fHip.y-=.07*e;for(const sd of'RL'){FIN['t'+sd].premultiply(RX.setFromEuler(qe.set(-.42*e,0,0)));FIN['s'+sd].premultiply(RX.setFromEuler(qe.set(.3*e,0,0)));FIN['f'+sd].premultiply(RX)}RX.setFromEuler(qe.set(.2*e,0,0));for(const k of['spine','neck','head','uR','lR','uL','lL'])FIN[k].premultiply(RX)}
  // un solo respiro lento (circa 1 Hz, 2,5 cm): bacino, busto e braccia si muovono in fase; i piedi restano piantati (IK più sotto)
- {lerpA(A,'brw',src==='guard'||src==='block'?1:0,.12,dt);if(A.brw>.001){const br=Math.sin(tick*.1047+(c===p1?0:2.4)),w=A.brw;fHip.y-=.0125*(1+br)*w;RX.setFromEuler(qe.set(.014*br*w,0,0));for(const k of['spine','neck','head','uR','lR','uL','lL'])FIN[k].premultiply(RX);RX.setFromEuler(qe.set(-.008*br*w,0,0));FIN.neck.premultiply(RX);FIN.head.premultiply(RX)}}
+ {lerpA(A,'brw',src==='guard'||src==='block'?1:0,.12,dt);if(A.brw>.001){const br=Math.sin(tick*.1047+(c===p1?0:2.4)),w=A.brw;fHip.y-=.0125*(1+br)*w;RX.setFromEuler(qe.set(.014*br*w,0,0));for(const k of['spine','neck','head','uR','lR','uL','lL'])FIN[k].premultiply(RX);RX.setFromEuler(qe.set(-.008*br*w,0,0));FIN.neck.premultiply(RX);FIN.head.premultiply(RX)
+  // molleggio da lottatore (come in Mortal Kombat): il corpo rimbalza sugli avampiedi due volte al secondo e il peso dondola avanti-indietro; anche camminando
+  lerpA(A,'bbw',(src==='guard'||src.startsWith('walk'))&&!c.block?1:0,.1,dt);if(A.bbw>.001&&KA.bob){const ph=c===p1?0:1.7,w2=A.bbw*KA.bob,u=tick*.2+ph,bb=Math.sin(u),sw=Math.sin(u*.5);fHip.y-=.016*(1-Math.cos(u))*.5*w2;fHip.z+=.012*sw*w2;
+   RX.setFromEuler(qe.set(.03*bb*w2,.05*sw*w2,0));for(const k of['spine','neck','head','uR','lR','uL','lL'])FIN[k].premultiply(RX);RX.setFromEuler(qe.set(-.025*bb*w2,-.04*sw*w2,0));FIN.neck.premultiply(RX);FIN.head.premultiply(RX);
+   for(const sd of'RL'){RX.setFromEuler(qe.set(.06*bb*w2,0,0));FIN['l'+sd].premultiply(RX)}}}}
  // 5) posizione da lottatore: ginocchia morbide, base larga, busto appena in avanti, mento basso, molleggio sugli avampiedi
  {const w=A.sw*(M.stance==null?1:M.stance);
-  if(w>.001){const bo=0,kb=.2,ab=.09;
+  if(w>.001){const bo=KA.bo,kb=KA.kb,ab=KA.ab;
    for(const sd of'RL'){const sg=sd==='R'?1:-1;FIN['t'+sd].premultiply(RX.setFromEuler(qe.set(-kb*w,0,sg*ab*w)));FIN['s'+sd].premultiply(RX.setFromEuler(qe.set(kb*.95*w,0,sg*ab*.6*w)))}
    const L=.4*(M.legR||1);fHip.y-=w*L*((1-Math.cos(kb))+(1-Math.cos(kb*.95)))+w*.006*bo;
    RX.setFromEuler(qe.set(.12*w,0,0));for(const k of['spine','neck','head','uR','lR','uL','lL'])FIN[k].premultiply(RX);RX.setFromEuler(qe.set(.07*w,0,0));FIN.neck.premultiply(RX);FIN.head.premultiply(RX)}}
