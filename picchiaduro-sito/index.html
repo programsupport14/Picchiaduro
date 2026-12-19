@@ -40,8 +40,8 @@ details{margin-top:8px;color:var(--mut)}summary{cursor:pointer;min-height:32px}
 #wrap{container-type:inline-size}
 /* schermata di scelta da picchiaduro */
 #sel{background:#0a0606;overflow:hidden;padding:0;font-family:'Metal Mania',Impact,"Arial Narrow",sans-serif}
-#sel .selbg{position:absolute;inset:-20%;background:repeating-linear-gradient(115deg,rgba(255,60,20,.05) 0 3cqw,transparent 3cqw 7cqw),radial-gradient(ellipse at 50% 120%,#7a1408 0,#2a0805 45%,#070404 80%);animation:selbg 14s linear infinite}
-@keyframes selbg{to{transform:translateX(7cqw)}}
+#sel .selbg{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 120%,#7a1408 0,#2a0805 45%,#070404 80%)}
+
 #sel .side{position:absolute;bottom:0;width:27%;height:100%;pointer-events:none}#sel .s1{left:0}#sel .s2{right:0}
 #sel .side img{position:absolute;bottom:9%;left:50%;height:80%;transform:translateX(-50%);filter:drop-shadow(0 0 1.4cqw rgba(255,40,20,.55));transition:opacity .15s}#sel .s2 img{transform:translateX(-50%) scaleX(-1);filter:drop-shadow(0 0 1.4cqw rgba(60,120,255,.6))}
 #sel .side img[src=""],#sel .side img:not([src]){opacity:0}#sel .side img.in{animation:figin .28s cubic-bezier(.2,.9,.3,1.2)}@keyframes figin{from{opacity:0;margin-left:-4cqw}to{opacity:1;margin-left:0}}
