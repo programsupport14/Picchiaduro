@@ -160,7 +160,9 @@ const DAZE=()=>P({h:630,t:-6,hd:-10,tw:0,n:[60,330],f:[-10,335],nl:[-160,0,0],fl
 const SKX={p:null,R:null,A:null};
 function skelLoad(){if(!SKX.p)SKX.p=loadGLB({id:'scheletro',js:'scheletro.js',nome:'scheletro',pugni:false},'oggetti/').then(M=>{const R=makeRig(M,0xffffff);for(const m of R.mats){m.color.set(0xf2f8ff);if(m.emissive){m.emissive.set(0xa8d4ff);m.emissiveIntensity=.55}m.depthTest=false;m.depthWrite=false;m.transparent=true;m.opacity=.96}for(const ms of R.meshes)ms.renderOrder=20;R.setVis(false);parkRig(R);SKX.R=R}).catch(e=>console.warn('scheletro non caricato',e));return SKX.p}
 function skelPose(v,on){const R=SKX.R;if(!R)return;if(!on){if(R.G.parent){R.setVis(false);parkRig(R)}return}if(!R.G.parent){scene.add(R.G);fitRigTo(R,v.rig,v)}R.G.visible=true;const r0=v.rig,a0=v.A;v.rig=R;v.A=SKX.A;try{pose3D(v)}finally{SKX.A=v.A;v.rig=r0;v.A=a0}R.setVis(true)}
-function xray(v){if(XR.v&&XR.v!==v)for(const m of XR.v.rig.mats||[])if(m.userData.c0){m.color.copy(m.userData.c0)}XR.v=v;if(v)for(const m of v.rig.mats||[]){if(!m.userData.c0)m.userData.c0=m.color.clone();m.color.setScalar(0)}}
+// colore originale salvato in xc0 (non in c0, che usano tintOn/redOff come numero: prima si mescolavano e il lottatore restava nero)
+function xrayOff(c){if(c&&c.rig)for(const m of c.rig.mats||[])if(m.userData.xc0){m.color.copy(m.userData.xc0);delete m.userData.xc0}}
+function xray(v){if(XR.v&&XR.v!==v)xrayOff(XR.v);XR.v=v;if(v)for(const m of v.rig.mats||[]){if(!m.userData.xc0)m.userData.xc0=m.color.clone();m.color.setScalar(0)}}
 function fatDraw(cine){if(state!=='fatality')return;g.setTransform(SC,0,0,SC,0,0);const v=XR.v;
  if(v&&cine&&!v.gone&&!SKX.R){const B=v.rig.B,P2=n=>{if(!B[n])return null;const w=B[n].getWorldPosition(new THREE.Vector3());return PJ(w.x,GROUND-w.y,w.z)},L=(...ns)=>{const ps=ns.map(P2).filter(Boolean);if(ps.length<2)return;g.beginPath();g.moveTo(ps[0].x,ps[0].y);for(const p of ps.slice(1))g.lineTo(p.x,p.y);g.stroke()};
   const h=P2(B.head?'head':'neck'),s=P2('spine'),hp=P2('hips'),k=h?h.k:1;g.save();g.strokeStyle='#f4fbff';g.fillStyle='#f4fbff';g.lineCap='round';g.lineJoin='round';g.shadowColor='#8fc4ff';g.shadowBlur=18*k;g.lineWidth=7*k;
@@ -1096,7 +1098,7 @@ const redMats=c=>c.rig.mats||[c.rig.m];
 function redOn(c,u){for(const m of redMats(c)){if(!m.userData.c0){m.userData.c0=m.color.getHex();m.userData.e0=m.emissive?m.emissive.getHex():0}m.color.setHex(m.userData.c0).lerp(new THREE.Color(0xff1a0a),u);if(m.emissive)m.emissive.setHex(0xff1800)}c.glow=.34*u}
 function redOff(c){if(!c||!c.rig)return;for(const m of redMats(c))if(m.userData.c0!=null){m.color.setHex(m.userData.c0);if(m.emissive)m.emissive.setHex(m.userData.e0);delete m.userData.c0}c.glow=0}
 // rimette a posto un lottatore che un Accoppalo ha girato, colorato o alzato (chiamata a ogni nuovo round: niente lottatori rossi o piegati nelle partite dopo)
-function bodyReset(c){if(!c||!c.rig)return;redOff(c);c.glow=0;c.fy=0;c.flat=0;c.yawO=null;const G=c.rig.G;G.visible=true;G.rotation.order='XYZ';G.rotation.x=0;G.rotation.z=0}
+function bodyReset(c){if(!c||!c.rig)return;if(XR.v&&XR.v.rig===c.rig)XR.v=null;xrayOff(c);redOff(c);c.glow=0;c.fy=0;c.flat=0;c.yawO=null;const G=c.rig.G;G.visible=true;G.rotation.order='XYZ';G.rotation.x=0;G.rotation.z=0}
 function mineEnd(){PROPS.land=0;const G=PROPS.mine;if(!G)return;G.visible=false;G.userData.L.intensity=0;if(PROPS.mv){const v=PROPS.mv;redOff(v);v.fy=0;v.yawO=null;v.rig.G.rotation.z=0;v.rig.G.rotation.order='XYZ';PROPS.mv=null}}
 function fMine(T,k,v,f){propsInit();mineInit();pose3D(k);pose3D(v);holdFrame();const G=PROPS.mine,L=G.userData.L,J=()=>Math.random()-.5;
  const STAND=P({h:600,t:-2,hd:4,tw:16,n:[45,240],f:[35,245],nl:[-300,0,0],fl:[240,0,0]});

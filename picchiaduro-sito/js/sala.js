@@ -7,11 +7,11 @@
 //  - bersaglio delle freccette: lanci una freccetta in testa all'avversario, che resta conficcata fino alla fine dell'incontro.
 // La logica (chi può usare cosa, posizioni, danni, proiettili) è deterministica e va bene online; il resto è solo grafica.
 const SALA={CABX:330,BOXX:760,BILX:1180,DARTX:1490,Z:-315,G:null,cab:null,box:null,balls:[],hand:[],darts:[],score:null,screens:[],ev:[]};
-function salaReset(){INTER.sala={cab:{st:0,a:0,v:0,d:1,by:0,land:0},box:{t:-9999,score:0,by:0},bil:{rt:0},dart:{rt:0},proj:[]};if(typeof p1!=='undefined'&&p1)p1.grab=0;if(typeof p2!=='undefined'&&p2)p2.grab=0}
+function salaReset(){INTER.sala={cab:{st:0,a:0,v:0,d:1,by:0,land:0},box:{t:-9999,score:0,by:0,rt:0},bil:{rt:0},dart:{rt:0},proj:[]};if(typeof p1!=='undefined'&&p1)p1.grab=0;if(typeof p2!=='undefined'&&p2)p2.grab=0}
 salaReset();
 function salaPick(c){const S=INTER.sala,o=c===p1?p2:p1;
  if(S.cab.st===0&&Math.abs(c.x-SALA.CABX)<220){c.cabD=o.x>=SALA.CABX?1:-1;return'spinta'}
- if(Math.abs(c.x-SALA.BOXX)<260&&Math.abs(o.x-c.x)<330&&o.y===0&&!o.ko&&!invul(o)&&!(o.m&&MOVES[o.m]&&MOVES[o.m].stun&&o.m!=='hurt'))return'sbatti';
+ if(tick>=S.box.rt&&Math.abs(c.x-SALA.BOXX)<260&&Math.abs(o.x-c.x)<330&&o.y===0&&!o.ko&&!invul(o)&&!(o.m&&MOVES[o.m]&&MOVES[o.m].stun&&o.m!=='hurt'))return'sbatti';
  if(tick>=S.bil.rt&&Math.abs(c.x-SALA.BILX)<210)return'biliardo';
  if(tick>=S.dart.rt&&Math.abs(c.x-SALA.DARTX)<150)return'freccetta';return null}
 // colpo «crudo»: danno senza far partire la reazione normale (serve quando la vittima è tenuta ferma)
@@ -19,7 +19,9 @@ function hitRaw(o,c,dmg,at){if(o.ko||o.gone)return;o.hp=Math.max(0,o.hp-dmg);o.f
 function salaMove(c,o,M){const S=INTER.sala,dr=o.x>=c.x?1:-1;
  if(M.sala==='cab'&&c.t===M.pushAt&&S.cab.st===0){S.cab.st=1;S.cab.d=c.cabD||1;S.cab.v=.028;S.cab.by=c===p1?0:1;sfx('legno');shake=Math.max(shake,3)}
  if(M.sala==='box'){
-  if(c.t===M.grabAt){if(Math.abs(o.x-c.x)<330&&o.y===0&&!o.ko&&!o.gone&&!invul(o)){start(o,'sbattuto');o.vx=0;c.grab=1;o.grab=1;c.grabS=c.x<=o.x?-1:1;S.box.by=c===p1?0:1;sfx('stoffa1')}}
+  if(c.t===M.grabAt){S.box.rt=tick+480;if(o.block&&Math.abs(o.x-c.x)<330){// parata: la presa non riesce, l'avversario viene solo spinto via
+    sfx('block');spark((c.x+o.x)/2,GROUND-360,c.f,0);o.vx=(o.x>=c.x?1:-1)*7;o.bstun=Math.max(o.bstun||0,8)}
+   else if(Math.abs(o.x-c.x)<330&&o.y===0&&!o.ko&&!o.gone&&!invul(o)){start(o,'sbattuto');o.vx=0;c.grab=1;o.grab=1;c.grabS=c.x<=o.x?-1:1;S.box.by=c===p1?0:1;sfx('stoffa1')}}
   if(c.grab&&o.m==='sbattuto'){// la vittima va davanti alla macchina, chi la tiene le sta di fianco
    o.x+=(SALA.BOXX-o.x)*.12;c.x+=(SALA.BOXX+c.grabS*135-c.x)*.12;c.f=c.grabS>0?-1:1;
    const k=M.slams.indexOf(c.t);if(k>=0){S.box.t=tick;S.box.score=650+(tick*37)%300+k*120;hitRaw(o,c,k?10:8,[SALA.BOXX,GROUND-330]);sfx('colpone');camKick={t:14,x:SALA.BOXX,a:.06}}
