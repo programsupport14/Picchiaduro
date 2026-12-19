@@ -45,10 +45,9 @@ const MOVES={
 // launch: il colpo lancia in aria (velocità verso l'alto); chi è in aria (lancio) può essere colpito ancora (giocoleria), poi cade a terra (aterra) e si rialza (rialzo)
 {const SLIDE=P({h:300,t:34,x:-60,hd:-20,nl:[600,0,-30],fl:[-120,0,0],n:[60,150],f:[220,90],rot:-rad(8)}),UPC=P({h:600,t:-24,x:40,tw:140,hd:-14,n:[240,-470],f:[90,40],nl:[-330,0,0],fl:[300,0,0]}),AIRK=P({h:640,t:-14,x:10,nl:[520,250,-30],fl:[120,120,10],n:[200,-70],f:[160,-40]});
  Object.assign(MOVES,{
- montanteV:{name:'Montante volante (lancia in aria)',keys:[[7,POSE.crouch,.45],[5,UPC,.7],[4,UPC,.7],[16,POSE.guard,.22]],hit:{from:9,to:14,pt:'fW',dmg:12,kb:3,hs:16,bs:14,launch:21,box:[30,200,280,560]},lunge:[4,10,2.5],cancel:[12,30,['jab','cross','kick','combo','montanteV','teletrasporto','arpione','scivolata']]},
+ montanteV:{name:'Montante volante (lancia in aria)',keys:[[7,POSE.crouch,.45],[5,UPC,.7],[4,UPC,.7],[16,POSE.guard,.22]],hit:{from:9,to:14,pt:'fW',dmg:12,kb:3,hs:16,bs:14,launch:21,box:[30,200,280,560]},lunge:[4,10,2.5],cancel:[12,30,['jab','cross','kick','combo','montanteV','scivolata']]},
  scivolata:{name:'Scivolata',keys:[[6,POSE.crouch,.45],[16,SLIDE,.6],[16,POSE.crouch,.25]],hit:{from:8,to:21,pt:'nA',dmg:10,kb:8,low:1,hs:18,bs:12,launch:8,box:[40,250,0,110]},adv:[0,0,0,0,3,10,24,27,27,26,24,22,20,18,16,14,11,9,7,5,4,3,2,1,0]},
- teletrasporto:{name:'Teletrasporto',keys:[[10,P({h:520,t:10,hd:10,n:[150,-150],f:[120,-140]}),.4],[12,POSE.guard,.3],[4,P({h:540,t:18,x:34,tw:-46,f:[455,-75]}),.7],[4,P({h:540,t:18,x:34,tw:-46,f:[455,-75]}),.7],[16,POSE.guard,.25]],hit:{from:25,to:30,pt:'fW',dmg:11,kb:9,hs:20,bs:12,launch:12,box:[30,230,280,480]},tele:[9,21]},
- arpione:{name:'Arpione «Vieni qua!»',keys:[[9,P({h:530,t:-10,x:-20,tw:-60,n:[120,40],f:[60,-120]}),.45],[6,P({h:530,t:20,x:40,tw:120,n:[440,-80],f:[120,40],nl:[-400,0,0],fl:[300,0,0]}),.75],[24,P({h:530,t:10,x:20,tw:60,n:[300,-40],f:[160,-10]}),.3],[16,POSE.guard,.25]],rope:{at:10,v:46,max:860,back:34}},
+ teletrasporto:{name:'Teletrasporto',keys:[[18,P({h:520,t:10,hd:10,n:[150,-150],f:[120,-140]}),.35],[16,POSE.guard,.3],[8,P({h:540,t:18,x:34,tw:-46,f:[455,-75]}),.55],[4,P({h:540,t:18,x:34,tw:-46,f:[455,-75]}),.7],[30,POSE.guard,.2]],hit:{from:43,to:46,pt:'fW',dmg:7,kb:8,hs:14,bs:8,box:[30,220,280,480]},tele:[17,33]},
  muro:{name:'Rimbalzo dal muro',keys:[[8,POSE.air,.4],[30,AIRK,.6],[999,POSE.air,.2]],hit:{from:10,to:34,pt:'nA',dmg:12,kb:9,hs:20,bs:12,launch:9,box:[60,260,240,470]},air:1},
  lanterna:{name:'Lancio della lanterna',keys:[[10,P({h:530,t:-16,x:-30,tw:-80,n:[60,-260],f:[100,40]}),.45],[5,P({h:530,t:22,x:40,tw:140,n:[440,-120],f:[120,40],nl:[-400,0,0],fl:[300,0,0]}),.75],[18,POSE.guard,.25]],throwAt:12},
  lancio:{keys:[[12,P({h:560,t:-28,hd:-24,x:-40,n:[-20,180],f:[60,200],nl:[-80,120,10],fl:[160,80,-10],rot:-rad(25)}),.25],[999,P({h:600,t:-10,hd:-18,x:-20,n:[-60,260],f:[40,280],nl:[-40,200,10],fl:[120,180,-10],rot:-rad(70)}),.1]],stun:1},
@@ -122,14 +121,14 @@ function canCancel(c,id){const M=c.m&&MOVES[c.m],C=M&&M.cancel;return!!(C&&c.con
 // mosse lunghe: giù, poi avanti, poi il tasto (entro 12 fotogrammi)
 // sequenze: ultimi due tasti di direzione premuti (entro 20 fotogrammi l'uno dall'altro e dal tasto d'attacco)
 function seq2(c,a,b){const h=c.dh;if(!h||h.length<2)return false;const x=h[h.length-2],y=h[h.length-1];return x[0]===a&&y[0]===b&&y[1]-x[1]<=20&&tick-y[1]<=20}
-function motion(c,id){if(id==='inter')return id;if(c.y===0&&c.inp){if(id==='cross'&&seq2(c,'b','f')){c.dh=[];return'arpione'}if(id==='kick'&&seq2(c,'b','f')){c.dh=[];return'scivolata'}if(id==='jab'&&seq2(c,'d','b')){c.dh=[];return'teletrasporto'}if(id==='cross'&&c.inp.down)return'montanteV'}
+function motion(c,id){if(id==='inter')return id;if(c.y===0&&c.inp){if(id==='kick'&&seq2(c,'b','f')){c.dh=[];return'scivolata'}if(id==='jab'&&seq2(c,'d','b')){c.dh=[];return'teletrasporto'}if(id==='cross'&&c.inp.down)return'montanteV'}
  if(id==='special'){const bk=c.inp&&(c.f>0?c.inp.left:c.inp.right);return bk&&!c.inp.down&&c.y===0?'spazzata':'sweep'}if(!c.inp)return id;const h=c.hq||(c.hq=[]);h.push([id,tick]);if(h.length>3)h.shift();if(c.y!==0)return id;
  // spazzata: indietro + calcio basso. Ruota e calcio volante: indietro (via dall'avversario) + calcio. Raffica: pugno rapido, pugno rapido, pugno pesante (entro 50 fotogrammi)
  const bk=c.f>0?c.inp.left:c.inp.right;if(id==='kick'&&bk&&!c.inp.down)return'flykick';
  if(id==='cross'&&h.length===3&&h[0][0]==='jab'&&h[1][0]==='jab'&&tick-h[0][1]<=50){c.hq=[];return'combo'}return id}
 // STAMINA: ogni colpo costa fiato, che torna da solo (fermo 20 tick dopo ogni colpo). Ripetere lo stesso colpo entro 50 tick costa una volta e mezza.
 // Senza fiato il colpo non parte (la barra lampeggia). Fa parte della simulazione: uguale sui due lati in online. In allenamento è infinita.
-const STC={jab:6,combo:7,cross:10,kick:12,sweep:10,special:14,spartan:22,spazzata:24,flykick:24,montanteV:16,scivolata:16,teletrasporto:22,arpione:20,muro:10,lanterna:8},STMAX=100;
+const STC={jab:6,combo:7,cross:10,kick:12,sweep:10,special:14,spartan:22,spazzata:24,flykick:24,montanteV:16,scivolata:16,teletrasporto:34,muro:10,lanterna:8},STMAX=100;
 function stamina(c){if(c.stw>0)c.stw--;else if(c.st<STMAX)c.st=Math.min(STMAX,c.st+.42);if(c.tired>0)c.tired--}
 function act(c,id){if(state!=='fight'||c.ko||c.gone||c.bstun>0||c.hstop>0)return false;if(id==='inter'){if(busy(c)||c.y!==0)return false;id=interPick(c);if(!id)return false}if(id==='kick'&&c.crouch&&c.y===0&&!c.m)id='sweep';if(c.y<0){if(id==='sweep'||id==='spazzata'||id==='flykick')id='kick';else if(id==='combo')id='jab'}
  if(busy(c)&&!canCancel(c,id)&&!(id==='combo'&&c.m==='jab'&&c.t>=5))return false;
@@ -142,14 +141,10 @@ function interPick(c){if(c.x<200||c.x>AW-200)return'muro';if(curArena==='pozzo')
 function dust(x,n){for(let i=0;i<n*3;i++){const a=Math.random()*Math.PI,v=1+Math.random()*3.5;fx.push({x:x+(Math.random()-.5)*90,y:GROUND-4,z:(Math.random()-.5)*60,vz:0,vx:Math.cos(a)*v,vy:-Math.sin(a)*v*.5,l:30+Math.random()*25,L:55,c:'#776',r:10+Math.random()*14,g:-.02,smoke:1,drag:.93,grow:.5})}}
 function fireBurst(x,y,n){for(let i=0;i<n;i++){const a=Math.random()*6.28,v=1+Math.random()*6;fx.push({x:x+(Math.random()-.5)*40,y:y+(Math.random()-.5)*120,z:(Math.random()-.5)*40,vz:0,vx:Math.cos(a)*v,vy:Math.sin(a)*v-2.5,l:18+Math.random()*16,L:34,c:'#f80',r:16+Math.random()*22,g:-.08,fire:1,drag:.92,grow:.6})}}
 // logica delle mosse speciali, chiamata da update per chi la sta facendo (deterministica: va bene anche online)
-function specialStep(c,o){const M=MOVES[c.m];if(c.m!=='teletrasporto')c.vanish=0;if(c.m!=='arpione')c.rope=null;
+function specialStep(c,o){const M=MOVES[c.m];if(c.m!=='teletrasporto')c.vanish=0;
  if(M.tele){const T=M.tele;if(c.t===T[0]){fireBurst(c.x,GROUND-260,26);sfx('fiammata');c.vanish=1}
-  if(c.t===T[0]+6){let nx=o.x-o.f*175;if(nx<120||nx>AW-120)nx=o.x+(c.x<o.x?-175:175);c.x=Math.max(90,Math.min(AW-90,nx));c.f=o.x>=c.x?1:-1}
+  if(c.t===T[0]+6){let nx=o.x-o.f*175;if(nx<120||nx>AW-120)nx=o.x+(c.x<o.x?-175:175);c.x=Math.max(90,Math.min(AW-90,nx));c.f=o.x>=c.x?1:-1;fireBurst(c.x,GROUND-60,10)}
   if(c.t===T[1]){c.vanish=0;fireBurst(c.x,GROUND-260,26)}}
- if(M.rope){const R=M.rope;if(c.t===R.at){c.rope={len:0,hit:0,back:0};sfx('lama');if(typeof voce==='function')voce('Vieni qua!')}const r=c.rope;
-  if(r){if(r.hit){const gap=(o.x-c.x)*c.f;if(gap>200){const dv=Math.min(34,gap-200);o.x-=c.f*dv}r.len=Math.max(0,(o.x-c.x)*c.f-120);if(c.t>R.at+R.back)c.rope=null}
-   else if(r.back){r.len-=60;if(r.len<=0)c.rope=null}
-   else{r.len+=R.v;const tip=c.x+c.f*(120+r.len),gap=(o.x-tip)*c.f;if(gap<40&&!o.ko&&!o.gone&&!invul(o)&&o.y>-300){if(o.block&&!o.crouch){r.back=1;sfx('block');spark(tip,GROUND-330,c.f,0)}else{r.hit=1;damage(o,c,{dmg:5,kb:0,hs:8,bs:8,pull:1,pt:'nW'},[tip,GROUND-330]);c.hstop=0}}else if(r.len>=R.max)r.back=1}}}
  if(M.throwAt!=null&&c.t===M.throwAt&&!c.fired){c.fired=true;const i=c.lantI|0;INTER.lant[i]=tick+480;shots.push({x:c.x+c.f*110,y:GROUND-420,vx:c.f*15,vy:-2.5,o:c,a:0,lant:1,h:{dmg:13,kb:10,hs:20,bs:12,launch:13,proj:1}})}}
 // sangue che cola dal viso dopo i colpi alla testa e sudore che gocciola quando si è stanchi (solo grafica)
 function bleedStep(){if(!p1||state==='fatality')return;for(const c of[p1,p2]){if(c.gone||!c.rig||!c.rig.B)continue;const lowHp=c.hp<50&&!c.ko;if(!(c.bleed>0)&&!lowHp)continue;if(c.bleed>0)c.bleed--;let h;try{h=bonePos(c,c.rig.B.head?'head':'neck')}catch(e){continue}
@@ -533,7 +528,7 @@ function cpuBits(){const c=p2,o=p1,L=CPUL[CPULV],d=Math.abs(c.x-o.x),to=o.x>c.x?
  // punizione: l'avversario è nel recupero di una mossa andata a vuoto o parata
  if(OH&&d<270){const left=moveLen(o.m)-o.t;if(o.t>OH[OH.length-1].to&&left>5&&R()<L.pun)return left>13&&d<235?64:32}
  if(d>430){cpuK++;return cpuK===2?0:to}cpuK=0;if(d>250)return R()<.015?4|to:to;if(d<215&&R()<.04)return away;
- if(R()<L.att*.18){const s=R();if(d>420&&s<.4){cpuQ=[0,to,to|64,0];return away}if(d<240&&s<.7){cpuQ=[8|64,8,0];return 8}if(s<.85){cpuQ=[0,away,away|32,0];return 8}if(d>300){cpuQ=[0,to,to|128,0];return away}}
+ if(R()<L.att*.18){const s=R();if(d<240&&s<.6){cpuQ=[8|64,8,0];return 8}if(s<.68){cpuQ=[0,away,away|32,0];return 8}if(d>300){cpuQ=[0,to,to|128,0];return away}}
  if(R()<L.att){const r=R();if(r<L.sp){const s=R();if(s<.35){cpuQ=[away|128,0];return away}if(s<.65){cpuQ=[away|256,0];return away}cpuQ=[0,0,0,0,0,0,0,0,32,0,0,0,0,0,0,0,0,64];return 32}return r<.5?32:r<.7?64:r<.92?128:256}
  return R()<.5?0:(R()<.5?to:away)}
 function padStatus(ps){const t=padBlocked?'Controller non disponibile in questa anteprima: scarica il file e aprilo in Chrome sul PC.':ps.length?ps.slice(0,2).map((q,i)=>`G${i+1}: ${q.id.replace(/\s*\(.*/,'').slice(0,40)}`).join(' · '):'Nessun controller rilevato: collegalo e premi un tasto.';if(t!==lastPadTxt){padName.textContent=t;lastPadTxt=t}}

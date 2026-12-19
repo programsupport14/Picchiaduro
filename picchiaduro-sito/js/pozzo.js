@@ -1,7 +1,7 @@
 // pozzo.js: «Il Pozzo», arena 3D vera (non una foto) nello stile di The Pit di Mortal Kombat XL: ponte di pietra sospeso
 // sopra un pozzo di spuntoni, luna enorme, vulcano che erutta, lanterne sui pali. Le lanterne si possono staccare e lanciare
 // (tasto Interazione vicino al palo); i pilastri ai bordi sono i muri da cui si rimbalza. Tutto costruito nel codice: niente file da scaricare.
-// Qui c'è anche la grafica delle mosse nuove (catena dell'arpione, lanterna in volo, crepe sul muro).
+// Qui c'è anche la grafica delle mosse nuove (lanterna in volo, crepe sul muro).
 let POZ=null;
 function buildPozzo(){const G=new THREE.Group(),rnd=(a=>()=>(a=(a*16807)%2147483647)/2147483647)(4242);
  // cielo: viola notte con nuvole, luna con alone
@@ -59,19 +59,11 @@ function buildPozzo(){const G=new THREE.Group(),rnd=(a=>()=>(a=(a*16807)%2147483
  // braci che salgono dal pozzo
  const nE=140,eg=new THREE.BufferGeometry(),ep=new Float32Array(nE*3),eSeed=[];for(let i=0;i<nE;i++){eSeed.push([rnd()*3600-900,rnd()*900,-300-rnd()*900,rnd()]);}eg.setAttribute('position',new THREE.BufferAttribute(ep,3));
  const emb=new THREE.Points(eg,new THREE.PointsMaterial({color:0xff8a3a,size:7,transparent:true,opacity:.85,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false}));emb.frustumCulled=false;G.add(emb);
- // catena dell'arpione (una per lottatore)
- const chainM=new THREE.MeshStandardMaterial({color:0x8a8178,roughness:.4,metalness:.85});
  POZ={G,posts,fly,flyL,emb,eSeed,pilL,pilR};
- G.visible=false;scene.add(G);ARENAS.pozzo=G;
- if(!ROPE.length)ropeInit(chainM)}
+ G.visible=false;scene.add(G);ARENAS.pozzo=G;}
 // ---------- grafica delle mosse nuove: vale in tutte le arene ----------
-const ROPE=[];
-function ropeInit(mat){for(let i=0;i<2;i++){const G=new THREE.Group(),m=new THREE.Mesh(new THREE.CylinderGeometry(3.2,3.2,1,6,1,true),mat||new THREE.MeshStandardMaterial({color:0x8a8178,roughness:.4,metalness:.85}));m.castShadow=true;G.add(m);const tip=new THREE.Mesh(new THREE.ConeGeometry(12,40,4),mat||m.material);G.add(tip);G.visible=false;scene.add(G);ROPE.push({G,m,tip})}}
 const _rA=new THREE.Vector3(),_rB=new THREE.Vector3(),_rD=new THREE.Vector3(),_rU=new THREE.Vector3(0,1,0);
-function extraDraw(){if(!p1||!p2)return;if(!ROPE.length)ropeInit();
- [p1,p2].forEach((c,i)=>{const R=ROPE[i],r=c.rope;if(!r||!c.rig||!c.rig.B){R.G.visible=false;return}const side=c.f>0?'R':'L',hb=c.rig.B['w'+side]||c.rig.B['l'+side];if(!hb){R.G.visible=false;return}hb.getWorldPosition(_rA);
-  const o=c===p1?p2:p1;if(r.hit)_rB.set(o.x,330-o.y,0);else _rB.set(c.x+c.f*(120+r.len),360,0);_rD.copy(_rB).sub(_rA);const L=_rD.length();if(L<5){R.G.visible=false;return}
-  R.G.visible=true;R.m.scale.set(1,L,1);R.m.position.copy(_rA).addScaledVector(_rD,.5);R.m.quaternion.setFromUnitVectors(_rU,_rD.clone().normalize());R.tip.position.copy(_rB);R.tip.quaternion.copy(R.m.quaternion)});
+function extraDraw(){if(!p1||!p2)return;
  if(POZ&&curArena==='pozzo'){const t=performance.now()*.001;
   const grab=[p1,p2].find(c=>c.m==='lanterna'&&!c.fired);POZ.posts.forEach((q,i)=>{const on=INTER.lant[i]<=tick&&!(grab&&(grab.lantI|0)===i);q.L.visible=on;const fk=.8+.2*Math.sin(t*13+i*3)+.1*Math.sin(t*31+i);q.lt.intensity=on?.8*fk:0;q.L.userData.fl.scale.set(48*fk,90*(.9+.1*fk),1)});
   const s=shots.find(x=>x.lant);POZ.fly.visible=!!s||!!grab;if(s){POZ.fly.position.set(s.x,GROUND-s.y,40);POZ.fly.rotation.z=-s.a*.6;POZ.flyL.intensity=3}else if(grab&&grab.rig&&grab.rig.B){const hb=grab.rig.B[grab.f>0?'wL':'wR']||grab.rig.B[grab.f>0?'lL':'lR'];if(hb){hb.getWorldPosition(_rA);POZ.fly.position.copy(_rA);POZ.fly.position.y-=40;POZ.fly.rotation.z=0}POZ.flyL.intensity=2}else POZ.flyL.intensity=0;
