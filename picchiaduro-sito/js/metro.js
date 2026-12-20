@@ -82,7 +82,10 @@ async function buildMetro(){const [vmM,,,fondo]=await Promise.all([loadOgg('dist
   const lb=new THREE.Mesh(new THREE.PlaneGeometry(50,70),new THREE.MeshBasicMaterial({color:0xf2f2f2}));lb.position.set(0,120,34.5);E.add(lb);return E};
  {const st=new THREE.Mesh(new THREE.BoxGeometry(90,420,60),new THREE.MeshStandardMaterial({color:0x9a9fa4,metalness:.7,roughness:.35}));st.position.set(M.BNX,210,-262);G.add(st);M.stand=[st];
   const sg=new THREE.Mesh(new THREE.PlaneGeometry(80,80),new THREE.MeshBasicMaterial({map:canvasTex(128,128,b=>{b.fillStyle='#c8141c';b.fillRect(0,0,128,128);b.fillStyle='#fff';b.fillRect(52,18,24,70);b.beginPath();b.arc(64,96,14,0,7);b.fill();b.font='900 20px Arial';b.textAlign='center';b.fillText('ESTINTORE',64,124)}),toneMapped:false}));sg.position.set(M.BNX,470,-231);G.add(sg);M.stand.push(sg);
-  const E=estM();E.position.set(M.BNX,40,-200);G.add(E);M.bench=E;const EH=estM();EH.visible=false;scene.add(EH);M.benchH=EH}
+  const E=estM();E.position.set(M.BNX,40,-200);G.add(E);M.bench=E;const EH=estM();EH.children.forEach(o=>{if(o.geometry&&o.geometry.type==='TorusGeometry')o.visible=false;if(o.geometry&&o.geometry.type==='ConeGeometry')o.visible=false});
+  const blk=new THREE.MeshStandardMaterial({color:0x151515,roughness:.5});const hs=new THREE.Mesh(new THREE.CylinderGeometry(6,6,150,8),blk);hs.rotation.z=Math.PI/2;hs.position.set(100,235,0);EH.add(hs);
+  const nz=new THREE.Mesh(new THREE.ConeGeometry(14,50,10),blk);nz.rotation.z=-Math.PI/2;nz.position.set(195,235,0);EH.add(nz);const tip=new THREE.Object3D();tip.position.set(225,235,0);EH.add(tip);M.estTip=tip;
+  EH.visible=false;scene.add(EH);M.benchH=EH}
  {const c=new THREE.Mesh(new THREE.CylinderGeometry(40,36,150,14,1,true),new THREE.MeshStandardMaterial({color:0x6b7377,metalness:.7,roughness:.4,side:THREE.DoubleSide}));c.position.set(-80,75,380);G.add(c)}
  // distributore di bibite (interattivo): vetrina illuminata con le lattine, il vetro si crepa quando ci sbatte una testa
  {const V=new THREE.Group(),body=new THREE.Mesh(new THREE.BoxGeometry(300,560,190),new THREE.MeshStandardMaterial({color:0xb5121b,roughness:.35,metalness:.25}));body.position.y=280;V.add(body);
@@ -116,9 +119,9 @@ function metroMove(c,o,M){if(M.metro==='bn'&&c.t===1)INTER.merc.bn=tick+600;if(M
 // ---------- disegno in partita: tabellone, distributore, panchina ----------
 function metroDraw(){if(METRO.benchH)METRO.benchH.visible=false;if(!METRO.G||curArena!=='metro')return;const M=METRO,S=INTER.sala;const tf=state==='fatality'&&fatKind==='treno';if(M.vend)M.vend.visible=!tf;for(const o of M.stand||[])o.visible=!tf;if(tf){if(M.bench)M.bench.visible=false;}
  if(M.bench&&INTER.merc&&!tf){const b=[p1,p2].find(c=>c.m==='estintore');M.bench.visible=tick>=INTER.merc.bn&&!b;
-  if(b&&b.rig&&b.rig.B){const hb=b.rig.B[b.f>0?'wR':'wL']||b.rig.B.lR;if(hb){const a=new THREE.Vector3();hb.getWorldPosition(a);const H=M.benchH;H.visible=true;H.scale.setScalar(.8);H.position.copy(a);H.position.x-=b.f*120;H.position.y-=10;H.position.z+=30;H.rotation.set(0,b.f>0?0:Math.PI,b.t>=8&&b.t<44?-Math.PI/2+.12:-.4);
+  if(b&&b.rig&&b.rig.B){const hb=b.rig.B[b.f>0?'wR':'wL']||b.rig.B.lR;if(hb){const a=new THREE.Vector3();hb.getWorldPosition(a);const H=M.benchH;H.visible=true;H.scale.setScalar(.8);H.rotation.set(0,b.f>0?0:Math.PI,0);H.position.copy(a);H.position.x-=b.f*190*.8;H.position.y-=(b.t>=8&&b.t<44?235:200)*.8;H.position.z+=40;H.updateMatrixWorld(true);if(b.t>=4&&b.t<8&&M.pinT!==INTER.merc.bn){M.pinT=INTER.merc.bn;sfx('click');fx.push({x:a.x,y:GROUND-a.y-60,z:a.z+20,vx:-b.f*4,vy:-7,vz:2,l:40,L:40,c:'#c0c0c0',r:3,g:.5,chunk:1})}
    // getto di schiuma dall'ugello verso l'avversario
-   if(b.t>=10&&b.t<42&&(tick&1)){for(let i=0;i<5;i++)fx.push({x:a.x+b.f*90,y:GROUND-a.y-30+(Math.random()-.5)*20,z:a.z+20,vz:(Math.random()-.5)*3,vx:b.f*(14+Math.random()*10),vy:(Math.random()-.5)*2.5,l:26+Math.random()*16,L:26+Math.random()*16,c:'#eef3f6',r:8+Math.random()*10,g:-.01,smoke:1,foam:1,drag:.95,grow:1.1})}}}
+   if(b.t>=10&&b.t<42&&(tick&1)){const tp=M.estTip.getWorldPosition(new THREE.Vector3());for(let i=0;i<5;i++)fx.push({x:tp.x,y:GROUND-tp.y+(Math.random()-.5)*14,z:tp.z,vz:(Math.random()-.5)*3,vx:b.f*(14+Math.random()*10),vy:(Math.random()-.5)*2.5,l:26+Math.random()*16,L:26+Math.random()*16,c:'#eef3f6',r:8+Math.random()*10,g:-.01,smoke:1,foam:1,drag:.95,grow:1.1})}}}
   // chi è stato colpito ha la faccia piena di schiuma
   for(const c of[p1,p2])if(c.m==='hurt'&&c.foam>tick&&c.rig&&(tick%3===0)){const hp=headW(c);fx.push({x:hp.x+(Math.random()-.5)*50,y:GROUND-hp.y+(Math.random()-.5)*50,z:20,vx:(Math.random()-.5)*1.5,vy:1+Math.random(),l:30,L:30,c:'#f4f7f9',r:9+Math.random()*7,g:.05,smoke:1,foam:1,drag:.9})}}
  const arr=state==='fatality'&&fatKind==='treno'&&fatT>60&&fatT<230,txt=arr?((tick>>4)&1?'TRENO IN ARRIVO':'  ALLONTANARSI  '):((tick>>8)&1?'POGGIO LUPO  6\'':'STESICORO    2\'');
@@ -257,7 +260,7 @@ function fTreno(T,k,v,f){propsInit();const M=METRO,TZ=M.TZ,TD=M.TD,ez=x=>{x=Math
  if(T===TL+12){CUT(xk-640,330,1.25,{yaw:-Math.PI/2+.16,pitch:.05,fov:30,tz:TZ+60,free:1});sfx('drone');v.fpose=P({h:640,t:-12,hd:-30,tw:0,n:[60,-320],f:[20,-300],nl:[-150,0,0],fl:[120,0,0]});v.fk=.3}
  if(T===TL+24)tromba();if(T===TL+40)rombo2();if(T===TL+70)tromba();
  if(T===TL+58){const h=headW(v);CUT(h.x+120,h.y-30,2.4,{yaw:Math.PI/2-.35,fov:28,tz:TZ+20,dol:.003,free:1});sfx('urlo')}
- if(T>TL+58&&T<TI){const n=Math.max(0,Math.min(1,1-(xf-XI)/5000));flash=Math.max(flash,n*n*.12);v.fpose.n=[60+Math.sin(T*1.3)*40,-320+Math.sin(T*.9)*30];v.fpose.f=[20-Math.sin(T*1.1)*40,-300]}
+ if(T>TL+58&&T<TI){const n=Math.max(0,Math.min(1,1-(xf-XI)/5000));flash=Math.max(flash,n*n*.12);v.fpose.n=[60+Math.sin(T*1.3)*40,-320+Math.sin(T*.9)*30];v.fpose.f=[20-Math.sin(T*1.1)*40,-300];v.fpose.nl=[-150+Math.sin(T*.7)*120,0,0];v.fpose.fl=[120-Math.sin(T*.8+1)*120,0,0]}
  if(T===TI-42){CUT(XI-560,300,1.3,{yaw:-Math.PI/2+.2,pitch:.04,fov:30,tz:TZ+80,free:1});tromba()}
  if(T===TI-20){CUT(XI+300,300,.78,{yaw:-.8,pitch:.12,fov:36,tz:TZ,free:1,dol:.002})}
  // 3) l'impatto: il muso si spacca sulla faccia della vittima e le due metà del treno si aprono attorno a loro
@@ -280,21 +283,35 @@ function fTreno(T,k,v,f){propsInit();const M=METRO,TZ=M.TZ,TD=M.TD,ez=x=>{x=Math
  // 4) passato il treno: lo lascia cadere, morto, tra le rotaie; poi risale sulla banchina
  // dopo il passaggio le inquadrature sono strette sulla vittima: i corpi vicini non devono coprirle
  if(T>TI+58){for(const d of TR.deb)if(d.keep&&d.m.visible&&Math.abs(d.m.position.x-XI)<700&&d.m.position.x>XI-700)d.m.visible=false}
- if(T===TE){slowN=1;S.hold=0;sfx('thud');v.fpose=P({h:640,rot:-rad(88),drop:505,t:-4,hd:-8,tw:0,x:0,n:[-200,330],f:[260,300],nl:[-250,0,10],fl:[240,0,-10]});v.fk=.35;v.y=TD;goreSet(v,.78);
+ // lasciata andare: le ginocchia cedono e crolla di lato tra le rotaie
+ if(T>=TE&&T<=TE+26){const u=(T-TE)/26,a=ez(Math.min(1,u*2.2)),b=ez(Math.max(0,(u-.3)/.7));v.fpose=P({h:640-150*a*(1-b),rot:-rad(88)*b,drop:505*b,t:-4+30*a*(1-b),hd:-8-20*a,tw:0,x:0,n:[-200*b+40,330*b-100*(1-b)],f:[260*b,300*b-60*(1-b)],nl:[-250*b-120*a*(1-b),0,10*b],fl:[240*b+80*a*(1-b),0,-10*b]});v.fk=.4;v.y=Math.min(TD,v.y+8+u*30);if(T===TE+18){sfx('thud');shake=10}}
+ if(T===TE){slowN=1;S.hold=0;goreSet(v,.78);
   for(let i=0;i<5;i++)decals.push({x:v.x+(Math.random()-.5)*260,z:TZ+(Math.random()-.5)*200,dy:TD,r:0,R:60+Math.random()*90,c:'#7a0711',slow:1});
   k.fpose=P({h:575,t:-2,hd:4,tw:10,n:[170,90],f:[150,60]});k.fk=.15;CUT(v.x-80,-TD+300,1.1,{yaw:-.4,pitch:.55,fov:32,tz:TZ,free:1,dol:.0008})}
  if(T===TE+60)TR.G.visible=false;
  if(T===TE+2){for(let i=0;i<6;i++)decals.push({x:XI-200-Math.random()*1400,z:TZ+(Math.random()-.5)*500,dy:TD,r:0,R:70+Math.random()*120,c:'#7a0711',slow:1})}
  if(T===TE+60){const h=headW(k);CUT(h.x,h.y-40,2.3,{yaw:Math.PI/2+.45,fov:28,tz:TZ,free:1});sottot('«Capolinea.»',70)}
  const TU=TE+110;
- if(T===TU-6){S.k0=[k.x,k.y];CUT(XI-200,120,.95,{yaw:-f*.2,pitch:.22,fov:32,tz:TZ*.6,ease:.05});sottot('',0);k.yawO=0;k.fpose=P({h:575,t:4,hd:0,tw:0,n:[170,90],f:[150,60]});k.fk=.15}
- if(T>=TU&&T<=TU+18){const e=ez((T-TU)/18);k.zO=k.zc=TZ+(M.PE-70-TZ)*e;k.x=S.k0[0]+(XI-260-S.k0[0])*e;k.yawO=-Math.PI*.0+0}// va verso la banchina
- if(T===TU+18){k.fpose=P({h:600,t:10,hd:-10,tw:0,n:[150,-330],f:[130,-330]});k.fk=.3;sfx('stoffa')}// mani sul bordo
- if(T>TU+18&&T<=TU+44){const u=(T-TU-18)/26,e=ez(u);k.y=TD*(1-e);k.zO=k.zc=(M.PE-70)+(M.PE+120-(M.PE-70))*ez(Math.max(0,(u-.55)/.45));
-  if(T===TU+30){k.fpose=P({h:470,t:40,hd:16,tw:0,n:[200,60],f:[180,80],nl:[-120,0,0],fl:[300,0,0]});k.fk=.25;sfx('sforzo')}}// si tira su e porta su il ginocchio
- if(T===TU+44){k.y=0;k.fpose=P({h:575,t:4,hd:0,tw:0,n:[170,90],f:[150,60]});k.fk=.15;sfx('thud')}
- if(T>TU+44&&T<=TU+60){const e=ez((T-TU-44)/16);k.zO=k.zc=(M.PE+120)*(1-e);k.yawO=e*(k.f>0?YAW:-YAW)}
- if(T===TU+60){k.zO=k.zc=0;k.yawO=null;k.fpose=null}
- if(T===TU+64){say('ACCOPPALO',420)}
- if(T===TU+184){TR.G.visible=false;endWin(k)}}
+ // risalita: cammina fino alla parete della banchina, appoggia le mani sul bordo (le mani restano lì), si piega, spinge,
+ // porta un ginocchio sul bordo e si alza. Le mani sono tenute sul bordo correggendo la posa a ogni fotogramma.
+ const WZ0=M.PE-78,LEDGE=8,LZ=M.PE+28;
+ if(T===TU-6){S.k0=[k.x,k.y];CUT(XI-200,40,.9,{yaw:.62,pitch:.2,fov:32,tz:M.PE-220,ease:.05,free:1});sottot('',0);k.fpose=null}
+ if(T>=TU&&T<TU+26){const e=(T-TU)/26;k.yawO=0;k.zO=k.zc=TZ+(WZ0-TZ)*e;k.x=S.k0[0]+(XI-260-S.k0[0])*e;k.fclip={c:'walkF',f:((T-TU)*.55)%29,fp:Math.max(0,(T-TU-1)*.55)%29,b:T<TU+3?10:4}}
+ if(T===TU+26){k.fclip=null;k.zO=k.zc=WZ0;S.hn=[200,140];S.hf=[200,140];k.fpose=P({h:575,t:12,hd:-6,tw:0,n:S.hn,f:S.hf});k.fk=.35;sfx('stoffa')}
+ if(T>TU+26&&T<=TU+82&&k.fpose){const r=T-TU;let h=575,t=12,hd=-6,y=TD,z=WZ0,nl=null,fl=null;
+  if(r<=34){}// mani appoggiate
+  else if(r<=40){const e=ez((r-34)/6);h=575-60*e;t=12+8*e}// si piega per darsi lo slancio
+  else if(r<=58){const e=ez((r-40)/18);h=515+50*e;t=20+16*e;hd=-6+14*e;y=TD-305*e;nl=[-60*e,0,0];fl=[160*e,0,0];if(r===41)sfx('sforzo')}// spinge sulle braccia: il corpo sale lungo la parete
+  else if(r<=70){const e=ez((r-58)/12);y=TD-305-55*e;z=WZ0+(M.PE+130-WZ0)*e;h=565-185*e;t=36+6*e;hd=8;nl=[-60+260*e,0,0];fl=[160-90*e,0,0];if(r===64)sfx('thud')}// ginocchio sul bordo
+  else{const e=ez((r-70)/12);y=0;z=M.PE+130;h=380+195*e;t=42-38*e;hd=8-8*e;nl=[200*(1-e),0,0];fl=[70*(1-e),0,0]}// si alza
+  k.y=y;k.zO=k.zc=z;k.yawO=0;
+  const P0={h,t,hd,tw:0,n:S.hn.slice(),f:S.hf.slice()};if(nl)P0.nl=nl;if(fl)P0.fl=fl;
+  if(r>=70){const e=ez((r-70)/12);P0.n=[S.hn[0]+(170-S.hn[0])*e,S.hn[1]+(90-S.hn[1])*e];P0.f=[S.hf[0]+(150-S.hf[0])*e,S.hf[1]+(60-S.hf[1])*e]}
+  k.fpose=P(P0);k.fk=.5;
+  // le mani restano sul bordo: correggo il bersaglio delle mani con quanto sono lontane dal bordo (in alto/basso e avanti/indietro)
+  if(r<70){pose3D(k);for(const sd of['R','L']){const hw=handW(k,sd),dy=hw.y-LEDGE,dz=LZ-hw.z,tg=sd==='R'?(k.f>0?S.hn:S.hf):(k.f>0?S.hf:S.hn);tg[1]+=dy*.5;tg[0]+=dz*.5;tg[0]=Math.max(20,Math.min(360,tg[0]));tg[1]=Math.max(-200,Math.min(380,tg[1]))}}}
+ if(T>TU+82&&T<=TU+98){const e=ez((T-TU-82)/16);k.zO=k.zc=(M.PE+130)*(1-e);k.yawO=e*(k.f>0?YAW:-YAW);if(T===TU+83){k.fpose=P({h:575,t:4,hd:0,tw:0,n:[170,90],f:[150,60]});k.fk=.15}}
+ if(T===TU+98){k.zO=k.zc=0;k.yawO=null;k.fpose=null}
+ if(T===TU+100){say('ACCOPPALO',420)}
+ if(T===TU+220){TR.G.visible=false;endWin(k)}}
 if(typeof FATF_EXTRA!=='undefined'){FATF_EXTRA.treno=fTreno;FAT_INFO.treno=['Metro Giovanni XXIII','Capolinea'];OGGK.treno=['treno','persone']}
