@@ -23,7 +23,7 @@ function salaMove(c,o,M){const S=INTER.sala,dr=o.x>=c.x?1:-1;
  if(M.sala==='box'){
   if(c.t===M.grabAt){S.box.rt=tick+480;if(o.block&&Math.abs(o.x-c.x)<330){// parata: la presa non riesce, l'avversario viene solo spinto via
     sfx('block');spark((c.x+o.x)/2,GROUND-360,c.f,0);o.vx=(o.x>=c.x?1:-1)*7;o.bstun=Math.max(o.bstun||0,8)}
-   else if(Math.abs(o.x-c.x)<330&&o.y===0&&!o.ko&&!o.gone&&!invul(o)){start(o,'sbattuto');o.vx=0;c.grab=1;o.grab=1;c.grabS=curArena==='metro'?-1:c.x<=o.x?-1:1;S.box.by=c===p1?0:1;sfx('stoffa1')}}
+   else if(Math.abs(o.x-c.x)<330&&o.y===0&&!o.ko&&!o.gone&&!invul(o)){start(o,'sbattuto');o.vx=0;c.grab=1;o.grab=1;c.grabS=c.x<=o.x?-1:1;S.box.by=c===p1?0:1;sfx('stoffa1')}}
   if(c.grab&&o.m==='sbattuto'){// la vittima va davanti alla macchina, chi la tiene le sta di fianco
    const BX=boxX();o.x+=(BX-o.x)*.12;c.x+=(BX+c.grabS*135-c.x)*.12;c.f=c.grabS>0?-1:1;
    const k=M.slams.indexOf(c.t);if(k>=0){S.box.t=tick;S.box.score=650+(tick*37)%300+k*120;hitRaw(o,c,k?10:8,[BX,GROUND-330]);sfx('colpone');if(curArena==='metro')sfx('vetro');camKick={t:14,x:BX,a:.06}}
@@ -51,7 +51,7 @@ function salaStep(){const S=INTER.sala,C=S.cab;
  // presa interrotta (chi tiene viene colpito, fine round...): si libera tutto
  for(const c of[p1,p2]){const o=c===p1?p2:p1;if(c.grab&&c.m!=='sbatti'&&c.m!=='sbattuto'){c.grab=0;if(o.m==='sbattuto'&&!o.ko)start(o,'stordito');o.grab=0}}
  // grafica: chi sbatte e chi è sbattuto si girano verso la macchina e le vanno davanti; chi prende le palle si gira verso il tavolo
- const MT=curArena==='metro';for(const c of[p1,p2]){if(c.m==='sbattuto'){c.zO=MT?10:-95;c.yawO=MT?Math.PI/2:Math.PI;c.salaPose=1}else if(c.m==='sbatti'&&c.grab){c.zO=MT?40:-55;c.yawO=MT?Math.PI/2-.5:Math.PI+(c.grabS||1)*.9;c.salaPose=1}
+ for(const c of[p1,p2]){if(c.m==='sbattuto'){c.zO=-95;c.yawO=Math.PI;c.salaPose=1}else if(c.m==='sbatti'&&c.grab){c.zO=-55;c.yawO=Math.PI+(c.grabS||1)*.9;c.salaPose=1}
   else if(c.m==='biliardo'&&c.t<34){c.zO=-120;c.yawO=Math.PI-(c.f||1)*.6;c.salaPose=1}else if(c.salaPose){c.zO=0;c.yawO=null;c.salaPose=0}}}
 // ---------- costruzione ----------
 async function buildSala(){const G=new THREE.Group(),Z=SALA.Z;

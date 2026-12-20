@@ -7,7 +7,7 @@
 //  - bancone del pesce al centro: afferri l'avversario e gli sbatti la faccia sul ghiaccio (come la macchina della boxe).
 // La logica (chi può usare cosa, attese, colpi, lanci) è deterministica e va bene online; il resto è solo grafica.
 const MERC={SPX:330,CSX:1470,BX:900,G:null,sw:null,swHand:null,crate:null,crHand:null,crFly:null,counter:null,fishIM:null,fishT:null,fishM:[],flops:[]};
-function mercReset(){INTER.merc={sp:0,cs:0}}
+function mercReset(){INTER.merc={sp:0,cs:0,bn:0}}
 mercReset();
 function mercPick(c){const I=INTER.merc,S=INTER.sala,o=c===p1?p2:p1;
  if(tick>=I.sp&&Math.abs(c.x-MERC.SPX)<200)return'pescespada';
