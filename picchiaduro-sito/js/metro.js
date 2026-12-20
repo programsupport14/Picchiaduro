@@ -16,9 +16,15 @@ function splitZ(G,zc){G.updateMatrixWorld(true);const inv=new THREE.Matrix4().co
   const ix=g.index?g.index.array:null,nt=ix?ix.length/3:n/3,I=t=>ix?ix[t]:t,A=[[],[]];for(let t=0;t<nt;t++){const a=I(t*3),b=I(t*3+1),c=I(t*3+2);A[(pos[a*3+2]+pos[b*3+2]+pos[c*3+2])/3>=zc?0:1].push(a,b,c)}
   for(let h=0;h<2;h++){if(!A[h].length)continue;const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.BufferAttribute(pos,3));if(nor)q.setAttribute('normal',new THREE.BufferAttribute(nor,3));if(uv)q.setAttribute('uv',new THREE.BufferAttribute(uv,2));q.setIndex(A[h]);const me=new THREE.Mesh(q,o.material);me.frustumCulled=false;out[h].add(me)}});
  return out}
+// copia di un modello tenendo solo i triangoli che passano il filtro (coordinate del gruppo)
+function bakeKeep(G,keep){G.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(G.matrixWorld).invert(),mm=new THREE.Matrix4(),v=new THREE.Vector3(),out=new THREE.Group();
+ G.traverse(o=>{if(!o.isMesh)return;const g=o.geometry,P=g.attributes.position,N=g.attributes.normal,U=g.attributes.uv,n=P.count;mm.multiplyMatrices(inv,o.matrixWorld);const nm=new THREE.Matrix3().getNormalMatrix(mm);
+  const pos=new Float32Array(n*3),nor=N?new Float32Array(n*3):null,uv=U?new Float32Array(n*2):null;for(let i=0;i<n;i++){v.fromBufferAttribute(P,i).applyMatrix4(mm);pos[i*3]=v.x;pos[i*3+1]=v.y;pos[i*3+2]=v.z;if(N){v.fromBufferAttribute(N,i).applyMatrix3(nm).normalize();nor[i*3]=v.x;nor[i*3+1]=v.y;nor[i*3+2]=v.z}if(U){uv[i*2]=U.getX(i);uv[i*2+1]=U.getY(i)}}
+  const ix=g.index?g.index.array:null,nt=ix?ix.length/3:n/3,I=t=>ix?ix[t]:t,A=[];for(let t=0;t<nt;t++){const a=I(t*3),b=I(t*3+1),c=I(t*3+2);if(keep((pos[a*3]+pos[b*3]+pos[c*3])/3,(pos[a*3+1]+pos[b*3+1]+pos[c*3+1])/3,(pos[a*3+2]+pos[b*3+2]+pos[c*3+2])/3))A.push(a,b,c)}
+  const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.BufferAttribute(pos,3));if(nor)q.setAttribute('normal',new THREE.BufferAttribute(nor,3));if(uv)q.setAttribute('uv',new THREE.BufferAttribute(uv,2));q.setIndex(A);out.add(new THREE.Mesh(q,o.material))});return out}
 function metroPick(c){const S=INTER.sala,o=c===p1?p2:p1;if(INTER.merc&&tick>=INTER.merc.bn&&Math.abs(c.x-METRO.BNX)<230)return'estintore';
  if(tick>=S.box.rt&&Math.abs(c.x-METRO.VX)<260&&Math.abs(o.x-c.x)<330&&o.y===0&&!o.ko&&!invul(o)&&!(o.m&&MOVES[o.m]&&MOVES[o.m].stun&&o.m!=='hurt'))return'sbatti';return null}
-async function buildMetro(){const [vmM,,,fondo]=await Promise.all([loadOgg('distributori'),loadOgg('treno'),loadOgg('persone'),new THREE.TextureLoader().loadAsync('arene/metro_fondo.jpg').catch(()=>null)]);const G=new THREE.Group(),rnd=(a=>()=>(a=(a*16807)%2147483647)/2147483647)(7713),M=METRO;
+async function buildMetro(){const [vmM,,,estG,fondo]=await Promise.all([loadOgg('distributori'),loadOgg('treno'),loadOgg('persone'),loadOgg('estintore'),new THREE.TextureLoader().loadAsync('arene/metro_fondo.jpg').catch(()=>null)]);const G=new THREE.Group(),rnd=(a=>()=>(a=(a*16807)%2147483647)/2147483647)(7713),M=METRO;
  // banchina: lastre di granito chiaro lucide, con le fughe
  const granT=canvasTex(1024,1024,b=>{b.fillStyle='#b9b6b0';b.fillRect(0,0,1024,1024);for(let i=0;i<26000;i++){const v=rnd();b.fillStyle=v<.45?`rgba(40,38,36,${rnd()*.22})`:v<.8?`rgba(255,255,255,${rnd()*.18})`:`rgba(120,90,80,${rnd()*.15})`;b.fillRect(rnd()*1024,rnd()*1024,1+rnd()*3,1+rnd()*3)}
   b.strokeStyle='rgba(60,58,56,.55)';b.lineWidth=3;for(let i=0;i<=4;i++){b.beginPath();b.moveTo(i*256,0);b.lineTo(i*256,1024);b.stroke();b.beginPath();b.moveTo(0,i*256);b.lineTo(1024,i*256);b.stroke()}});
@@ -82,10 +88,14 @@ async function buildMetro(){const [vmM,,,fondo]=await Promise.all([loadOgg('dist
   const lb=new THREE.Mesh(new THREE.PlaneGeometry(50,70),new THREE.MeshBasicMaterial({color:0xf2f2f2}));lb.position.set(0,120,34.5);E.add(lb);return E};
  {const st=new THREE.Mesh(new THREE.BoxGeometry(90,420,60),new THREE.MeshStandardMaterial({color:0x9a9fa4,metalness:.7,roughness:.35}));st.position.set(M.BNX,210,-262);G.add(st);M.stand=[st];
   const sg=new THREE.Mesh(new THREE.PlaneGeometry(80,80),new THREE.MeshBasicMaterial({map:canvasTex(128,128,b=>{b.fillStyle='#c8141c';b.fillRect(0,0,128,128);b.fillStyle='#fff';b.fillRect(52,18,24,70);b.beginPath();b.arc(64,96,14,0,7);b.fill();b.font='900 20px Arial';b.textAlign='center';b.fillText('ESTINTORE',64,124)}),toneMapped:false}));sg.position.set(M.BNX,470,-231);G.add(sg);M.stand.push(sg);
-  const E=estM();E.position.set(M.BNX,40,-200);G.add(E);M.bench=E;const EH=estM();EH.children.forEach(o=>{if(o.geometry&&o.geometry.type==='TorusGeometry')o.visible=false;if(o.geometry&&o.geometry.type==='ConeGeometry')o.visible=false});
+  const E=estG?fitModel(estG,{h:300}):estM();E.position.set(M.BNX,40,-200);G.add(E);M.bench=E;
+  if(estG){const EH=fitModel(estG,{h:300}),bb=new THREE.Box3().setFromObject(EH),W=bb.max.x-bb.min.x,Hh=bb.max.y-bb.min.y,cut=bb.min.x+W*.62;
+   const kept=bakeKeep(EH,(x,y)=>!(x>cut&&y<Hh*.8));kept.visible=false;scene.add(kept);M.benchH=kept;M.estA=new THREE.Vector3(bb.min.x+W*.66,Hh*.8,0);M.estH=Hh;
+   M.hose=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshStandardMaterial({color:0x111111,roughness:.6}));M.hose.frustumCulled=false;M.hose.visible=false;scene.add(M.hose);
+   M.nozzle=new THREE.Mesh(new THREE.ConeGeometry(11,46,10),new THREE.MeshStandardMaterial({color:0x1a1a1a,roughness:.4}));M.nozzle.visible=false;scene.add(M.nozzle)}else{const EH=estM();EH.children.forEach(o=>{if(o.geometry&&o.geometry.type==='TorusGeometry')o.visible=false;if(o.geometry&&o.geometry.type==='ConeGeometry')o.visible=false});
   const blk=new THREE.MeshStandardMaterial({color:0x151515,roughness:.5});const hs=new THREE.Mesh(new THREE.CylinderGeometry(6,6,150,8),blk);hs.rotation.z=Math.PI/2;hs.position.set(100,235,0);EH.add(hs);
   const nz=new THREE.Mesh(new THREE.ConeGeometry(14,50,10),blk);nz.rotation.z=-Math.PI/2;nz.position.set(195,235,0);EH.add(nz);const tip=new THREE.Object3D();tip.position.set(225,235,0);EH.add(tip);M.estTip=tip;
-  EH.visible=false;scene.add(EH);M.benchH=EH}
+  EH.visible=false;scene.add(EH);M.benchH=EH}}
  {const c=new THREE.Mesh(new THREE.CylinderGeometry(40,36,150,14,1,true),new THREE.MeshStandardMaterial({color:0x6b7377,metalness:.7,roughness:.4,side:THREE.DoubleSide}));c.position.set(-80,75,380);G.add(c)}
  // distributore di bibite (interattivo): vetrina illuminata con le lattine, il vetro si crepa quando ci sbatte una testa
  {const V=new THREE.Group(),body=new THREE.Mesh(new THREE.BoxGeometry(300,560,190),new THREE.MeshStandardMaterial({color:0xb5121b,roughness:.35,metalness:.25}));body.position.y=280;V.add(body);
@@ -119,11 +129,18 @@ function metroMove(c,o,M){if(M.metro==='bn'&&c.t===1)INTER.merc.bn=tick+600;if(M
 // ---------- disegno in partita: tabellone, distributore, panchina ----------
 function metroDraw(){if(METRO.benchH)METRO.benchH.visible=false;if(!METRO.G||curArena!=='metro')return;const M=METRO,S=INTER.sala;const tf=state==='fatality'&&fatKind==='treno';if(M.vend)M.vend.visible=!tf;for(const o of M.stand||[])o.visible=!tf;if(tf){if(M.bench)M.bench.visible=false;}
  if(M.bench&&INTER.merc&&!tf){const b=[p1,p2].find(c=>c.m==='estintore');M.bench.visible=tick>=INTER.merc.bn&&!b;
-  if(b&&b.rig&&b.rig.B){const hb=b.rig.B[b.f>0?'wR':'wL']||b.rig.B.lR;if(hb){const a=new THREE.Vector3();hb.getWorldPosition(a);const H=M.benchH;H.visible=true;H.scale.setScalar(.8);H.rotation.set(0,b.f>0?0:Math.PI,0);H.position.copy(a);H.position.x-=b.f*190*.8;H.position.y-=(b.t>=8&&b.t<44?235:200)*.8;H.position.z+=40;H.updateMatrixWorld(true);if(b.t>=4&&b.t<8&&M.pinT!==INTER.merc.bn){M.pinT=INTER.merc.bn;sfx('click');fx.push({x:a.x,y:GROUND-a.y-60,z:a.z+20,vx:-b.f*4,vy:-7,vz:2,l:40,L:40,c:'#c0c0c0',r:3,g:.5,chunk:1})}
-   // getto di schiuma dall'ugello verso l'avversario
-   if(b.t>=10&&b.t<42&&(tick&1)){const tp=M.estTip.getWorldPosition(new THREE.Vector3());for(let i=0;i<5;i++)fx.push({x:tp.x,y:GROUND-tp.y+(Math.random()-.5)*14,z:tp.z,vz:(Math.random()-.5)*3,vx:b.f*(14+Math.random()*10),vy:(Math.random()-.5)*2.5,l:26+Math.random()*16,L:26+Math.random()*16,c:'#eef3f6',r:8+Math.random()*10,g:-.01,smoke:1,foam:1,drag:.95,grow:1.1})}}}
+  if(M.hose){M.hose.visible=false;M.nozzle.visible=false}
+  if(b&&b.rig&&b.rig.B){const ns=nearS(b),fs=ns==='R'?'L':'R',hN=handW(b,ns),hF=handW(b,fs),H=M.benchH;H.visible=true;
+   if(M.hose){const ry=b.f>0?0:Math.PI;H.rotation.set(0,ry,0);H.position.set(hF.x,hF.y-M.estH*.96,hF.z+10);H.updateMatrixWorld(true);
+    const A=M.estA.clone().applyMatrix4(H.matrixWorld),dir=new THREE.Vector3(b.f,0,0),tipP=hN.clone().addScaledVector(dir,34),mid=A.clone().lerp(hN,.5);mid.y-=70;
+    const curve=new THREE.CatmullRomCurve3([A,A.clone().add(new THREE.Vector3(b.f*20,-60,0)),mid,hN.clone().addScaledVector(dir,-10)]);M.hose.geometry.dispose();M.hose.geometry=new THREE.TubeGeometry(curve,20,6,6);M.hose.visible=true;
+    M.nozzle.visible=true;M.nozzle.position.copy(hN).addScaledVector(dir,14);M.nozzle.rotation.set(0,0,b.f>0?-Math.PI/2:Math.PI/2);
+    if(b.t>=4&&b.t<8&&M.pinT!==INTER.merc.bn){M.pinT=INTER.merc.bn;sfx('click');fx.push({x:hF.x,y:GROUND-hF.y+20,z:hF.z+20,vx:-b.f*4,vy:-7,vz:2,l:40,L:40,c:'#c0c0c0',r:3,g:.5,chunk:1})}
+    // getto di schiuma: cono che si allarga, rallenta e ricade; dove tocca il pavimento resta una chiazza bianca
+    if(b.t>=10&&b.t<42){if(b.t===10||b.t===22||b.t===34)sfx('aria');for(let i=0;i<7;i++){const sp=.18*(Math.random()-.5),v0=20+Math.random()*12;fx.push({x:tipP.x,y:GROUND-tipP.y+(Math.random()-.5)*6,z:tipP.z+(Math.random()-.5)*6,vx:b.f*v0*Math.cos(sp),vy:v0*Math.sin(sp)+(Math.random()-.5)*2,vz:(Math.random()-.5)*4,l:34+Math.random()*24,L:58,c:'#f2f5f7',r:3+Math.random()*4,g:.18,smoke:1,foam:1,drag:.9,grow:.7,stain:Math.random()<.15?1:0})}}}
+   else{const hb=b.rig.B[b.f>0?'wR':'wL']||b.rig.B.lR;if(hb){const a=new THREE.Vector3();hb.getWorldPosition(a);H.scale.setScalar(.8);H.rotation.set(0,b.f>0?0:Math.PI,0);H.position.copy(a);H.position.x-=b.f*190*.8;H.position.y-=200*.8;H.position.z+=40}}}
   // chi è stato colpito ha la faccia piena di schiuma
-  for(const c of[p1,p2])if(c.m==='hurt'&&c.foam>tick&&c.rig&&(tick%3===0)){const hp=headW(c);fx.push({x:hp.x+(Math.random()-.5)*50,y:GROUND-hp.y+(Math.random()-.5)*50,z:20,vx:(Math.random()-.5)*1.5,vy:1+Math.random(),l:30,L:30,c:'#f4f7f9',r:9+Math.random()*7,g:.05,smoke:1,foam:1,drag:.9})}}
+  for(const c of[p1,p2])if(c.foam>tick&&c.rig&&(tick%2===0)){const hp=headW(c);for(let i=0;i<2;i++)fx.push({x:hp.x+(Math.random()-.5)*60,y:GROUND-hp.y+(Math.random()-.5)*60,z:hp.z+20,vx:(Math.random()-.5)*1.2,vy:.6+Math.random()*1.2,l:40,L:40,c:'#f4f7f9',r:5+Math.random()*7,g:.08,smoke:1,foam:1,drag:.9,stain:Math.random()<.1?1:0})}}
  const arr=state==='fatality'&&fatKind==='treno'&&fatT>60&&fatT<230,txt=arr?((tick>>4)&1?'TRENO IN ARRIVO':'  ALLONTANARSI  '):((tick>>8)&1?'POGGIO LUPO  6\'':'STESICORO    2\'');
  if(M.board&&txt!==M.board.last){M.board.last=txt;const b=M.board.cv.getContext('2d');b.fillStyle='#0a0705';b.fillRect(0,0,512,96);b.font='700 40px "Courier New",monospace';b.textAlign='center';b.textBaseline='middle';b.shadowColor='#ff9a20';b.shadowBlur=10;b.fillStyle=arr?'#ffb02a':'#ff9a20';b.fillText(txt,256,50);b.shadowBlur=0;b.fillStyle='rgba(0,0,0,.35)';for(let x=0;x<512;x+=4)b.fillRect(x,0,1,96);M.board.tx.needsUpdate=true}
  if(M.sig){const g=arr;M.sig.lr.material.color.set(g?0x3a0806:0xff2a1a);M.sig.lg.material.color.set(g?0x2aff5a:0x103a18)}
@@ -217,9 +234,12 @@ function buildTrainModel(){const G=new THREE.Group(),M=METRO,y0=-M.TD+46;
  for(const dz of[-TR.Wd*.3,TR.Wd*.3]){const f=new THREE.Sprite(new THREE.SpriteMaterial({map:flT,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false}));f.scale.set(480,480,1);f.position.set(-30,y0+W.userData.h*.28,dz);G.add(f);TR.lights.push(f)}
  const hl=new LProxy(0xfff2d0,0,3200,1);hl.position.set(-200,y0+400,0);G.add(hl);TR.hl=hl;G.visible=false;scene.add(G);TR.G=G;return G}
 // posizione del treno: xf = muso della prima carrozza; le metà si aprono di "op" (0..1) a partire dal punto d'impatto XI
-function trainSet(xf,XI,T){const M=METRO;TR.G.position.set(0,0,M.TZ);let x=xf;TR.cars.forEach((car,ci)=>{const past=XI-x;// quanto la carrozza è già passata oltre il punto d'impatto
-  for(const P of car.halves){const s=P.userData.s,o=past>0?1-Math.exp(-past/160):0,d=o*430,j=o>0&&o<.995?Math.sin(T*2.3+ci*2+s)*14+(Math.random()-.5)*10:0;
-   P.position.set(x,j,s*d);P.rotation.set(s*-.06*o+(o>0&&o<.99?(Math.random()-.5)*.02:0),s*.03*o,(o>0?Math.sin(T*.9+ci)*.012:0))}x+=TR.L+TR.gap});
+// w = quanto il treno si è fermato dopo l'impatto (0..1), sp = velocità rimasta (0..1): le metà si aprono, deragliano, si inclinano e restano lì come un rottame
+function trainSet(xf,XI,T,w,sp){const M=METRO;w=w||0;sp=sp==null?1:sp;TR.G.position.set(0,0,M.TZ);let x=xf;TR.cars.forEach((car,ci)=>{const past=XI-x;// quanto la carrozza è già passata oltre il punto d'impatto
+  for(const P of car.halves){const s=P.userData.s,o=past>0?1-Math.exp(-past/160):0,d=o*(s>0?215:450),sh=o>0?sp:0,j=sh>.02?(Math.sin(T*2.3+ci*2+s)*14+(Math.random()-.5)*10)*sh:0,fr=ci===0?w:w*.45;
+   // carrozza di testa: deraglia di più (si gira e si piega su un fianco); quella dietro si accartoccia contro chi la tiene
+   P.position.set(x+(ci===1?-60*w:0),j-(ci===0?50*w:20*w)*o,s*(d+(ci===0?(s>0?40:160)*w:0)));
+   P.rotation.set(s*-(.06+(ci===0?.2:.05)*fr)*o+(sh>.02?(Math.random()-.5)*.02*sh:0),s*(ci===0?.03*fr:0)*o,(o>0?Math.sin(T*.9+ci)*.012*sh:0)+(ci===0?-.05*w:0))}x+=TR.L+TR.gap});
  for(const f of TR.lights)f.position.x=xf-30;TR.hl.position.x=xf-200}
 // ---------- Accoppalo della metro ----------
 function tromba(){if(typeof ac==='undefined'||!ac||ac.state!=='running')return;try{const t=ac.currentTime,out=window.__out||ac.destination,lp=ac.createBiquadFilter(),g=ac.createGain();lp.type='lowpass';lp.frequency.value=1500;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.16,t+.05);g.gain.setValueAtTime(.16,t+1.1);g.gain.linearRampToValueAtTime(0,t+1.3);lp.connect(g);g.connect(out);
@@ -254,9 +274,12 @@ function fTreno(T,k,v,f){propsInit();const M=METRO,TZ=M.TZ,TD=M.TD,ez=x=>{x=Math
  // la vittima resta appesa alla mano: il collo segue il pugno di chi la tiene
  if(S.hold){k.x=xk;k.zO=k.zc=TZ;k.yawO=Math.PI/2;v.zO=v.zc=TZ;v.yawO=Math.PI/2;if(!v.gone){pose3D(k);pose3D(v);const hw=handW(k,'R'),nk=V3(bonePos(v,v.rig.B.neck?'neck':'spine'));v.x+=(hw.x+6-nk.x)*.5;v.y-=(hw.y-6-nk.y)*.5;v.y=Math.min(TD,v.y)}}
  // 2) arriva il treno: tabellone, segnale verde, fari nella galleria, tromba
- const xf=XI+120+(TI-T)*V;
+ // prima dell'impatto il treno corre; dopo frena di colpo contro chi lo ferma e si accartoccia fino a fermarsi
+ const SD=49,xf=T<TI?XI+120+(TI-T)*V:XI+120-V*SD*(1-Math.exp(-(T-TI)/SD)),spd=T<TI?1:Math.exp(-(T-TI)/SD),wk=T<TI?0:1-spd;
  const TE=TI+120;
- if(T>=TL+10&&T<TE+60){TR.G.visible=true;trainSet(Math.max(xf,-20000),XI,T);const near=Math.max(0,Math.min(1,1-(xf-XI)/7000));TR.hl.intensity=near*5;for(const s of TR.lights)s.material.opacity=.3+.7*near}
+ if(T>=TL+10){TR.G.visible=true;trainSet(xf,XI,T,wk,spd);const near=Math.max(0,Math.min(1,1-(xf-XI)/7000));TR.hl.intensity=near*5*(T>TI+40?(Math.random()<.2?.1:.6):1);for(const s of TR.lights)s.material.opacity=(.3+.7*near)*(T>TI+40?(Math.random()<.2?.15:.7):1)}
+ // rottame: fumo e qualche scintilla anche da fermo
+ if(T>TI+20&&T%4===0){const xs=xf+Math.random()*(2*TR.L);fx.push({x:xs,y:GROUND-200-Math.random()*600,z:TZ+(Math.random()-.5)*700,vx:(Math.random()-.5)*1.5,vy:-1-Math.random(),vz:0,l:70,L:70,c:'#333',r:20+Math.random()*30,g:-.01,smoke:1,drag:.97,grow:.5});if(Math.random()<.5)fx.push({x:XI+(Math.random()-.5)*300,y:GROUND-100-Math.random()*700,z:TZ+(Math.random()<.5?-1:1)*(150+Math.random()*120),vx:(Math.random()-.5)*8,vy:-Math.random()*6,vz:(Math.random()-.5)*6,l:16,L:16,c:'#ffd27a',r:1.4,g:.4,glow:1})}
  if(T===TL+12){CUT(xk-640,330,1.25,{yaw:-Math.PI/2+.16,pitch:.05,fov:30,tz:TZ+60,free:1});sfx('drone');v.fpose=P({h:640,t:-12,hd:-30,tw:0,n:[60,-320],f:[20,-300],nl:[-150,0,0],fl:[120,0,0]});v.fk=.3}
  if(T===TL+24)tromba();if(T===TL+40)rombo2();if(T===TL+70)tromba();
  if(T===TL+58){const h=headW(v);CUT(h.x+120,h.y-30,2.4,{yaw:Math.PI/2-.35,fov:28,tz:TZ+20,dol:.003,free:1});sfx('urlo')}
@@ -271,47 +294,31 @@ function fTreno(T,k,v,f){propsInit();const M=METRO,TZ=M.TZ,TD=M.TD,ez=x=>{x=Math
  if(T===TI+5)CUT(XI-1250,330,1.05,{yaw:-Math.PI/2,pitch:.03,fov:38,tz:TZ,free:1});
  if(T===TI+14)slowN=2;
  if(T>TI&&T<TI+95&&!v.gone){const u=(T-TI)/95;goreSet(v,.3+.42*u);goreSet(k,.28*u);if(T%3===0){v.fpose.n=[(Math.random()-.3)*260,-200+(Math.random()-.5)*200];v.fpose.f=[(Math.random()-.3)*260,-150+(Math.random()-.5)*200];v.fpose.hd=-30+Math.random()*50;v.fpose.t=-14+Math.random()*24}}
- if(T>TI&&xf+2*(TR.L+TR.gap)>XI-200){// scintille sul taglio, sulla banchina e sul muro; sangue e schegge trascinati dal treno
+ if(T>TI&&spd>.12){// scintille sul taglio, sulla banchina e sul muro; sangue e schegge trascinati dal treno
   for(let i=0;i<6;i++)fx.push({x:XI+20+Math.random()*40,y:GROUND-60-Math.random()*900+TD*.4,z:TZ+(Math.random()<.5?-1:1)*(60+Math.random()*80),vz:(Math.random()-.5)*14,vx:-6-Math.random()*22,vy:-Math.random()*10,l:14+Math.random()*12,L:14+Math.random()*12,c:Math.random()<.5?'#ffd27a':'#fff4c0',r:1.2+Math.random()*2,g:.4,glow:1});
   for(let i=0;i<4;i++){const xs=XI-Math.random()*1800;fx.push({x:xs,y:GROUND-6,z:M.PE+10,vz:4+Math.random()*8,vx:-4-Math.random()*14,vy:-3-Math.random()*8,l:16+Math.random()*12,L:16+Math.random()*12,c:'#ffcf6a',r:1.4+Math.random()*2,g:.45,glow:1});fx.push({x:xs,y:GROUND-200-Math.random()*700,z:M.TZ2+40,vz:Math.random()*6,vx:-4-Math.random()*14,vy:-2-Math.random()*6,l:16+Math.random()*12,L:16+Math.random()*12,c:'#ffcf6a',r:1.4+Math.random()*2,g:.45,glow:1})}
   if(T%2===0&&!v.gone){const hp=headW(v);for(let i=0;i<5;i++)fx.push({x:hp.x,y:GROUND-hp.y+(Math.random()-.2)*300,z:TZ+(Math.random()-.5)*120,vz:(Math.random()-.5)*10,vx:-10-Math.random()*30,vy:-Math.random()*5,l:40+Math.random()*30,L:40+Math.random()*30,c:Math.random()<.3?'#6d0a12':'#c8101f',r:1.5+Math.random()*3.5,g:.45,blood:1,stain:1})}
   if(T%3===0)fx.push({x:XI,y:GROUND-200-Math.random()*600,z:TZ+(Math.random()-.5)*400,vz:(Math.random()-.5)*16,vx:-8-Math.random()*20,vy:-4-Math.random()*8,l:40+Math.random()*30,L:40+Math.random()*30,c:Math.random()<.5?'#9aa0a6':'#cfe9ff',r:3+Math.random()*5,g:.55,chunk:1});
   if(T%9===0)sfx('lamiera');if(T%7===0)sfx('sgommata');shake=Math.max(shake,16);
-  for(const p of TR.pax){if(!p.cut){const xw=xf+p.ci*(TR.L+TR.gap)+p.x;if(!p.done&&xw<XI+60){p.done=1;if(p.m.parent&&p.m.parent!==scene)paxLaunch(p.m,p.z>=0?1:-1,0)}continue}if(p.done)continue;const xw=xf+p.ci*(TR.L+TR.gap)+p.x;if(xw<=XI+40){p.done=1;paxCut(p)}}}
+  for(const p of TR.pax){if(!p.cut){const xw=xf+p.ci*(TR.L+TR.gap)+p.x;if(!p.done&&xw<XI+60){p.done=1;if(p.m.parent&&p.m.parent!==scene)paxLaunch(p.m,p.z>=0?1:-1,0)}else if(!p.done&&spd<.5){p.m.rotation.x+=((p.z>=0?1:-1)*1.3-p.m.rotation.x)*.1;p.m.position.x+=(-260-(p.m.position.x-p.x))*.02}continue}if(p.done)continue;const xw=xf+p.ci*(TR.L+TR.gap)+p.x;if(xw<=XI+40){p.done=1;paxCut(p)}}}
  if(TR.deb.length)debStep();
- if(T===TI+30){const h=headW(v);CUT(XI,h.y-20,1.35,{yaw:Math.PI/2,pitch:.04,fov:36,tz:TZ,free:1,dol:.0015})}
+ if(T===TI+92)CUT(XI-40,-TD+240,1.7,{yaw:-Math.PI/2+.2,pitch:.3,fov:34,tz:TZ,free:1,dol:.0008});
+ if(T===TI+30){const h=headW(v);CUT(XI,h.y-40,1.25,{yaw:-Math.PI/2+.06,pitch:.1,fov:34,tz:TZ,free:1,dol:.0015})}
  // 4) passato il treno: lo lascia cadere, morto, tra le rotaie; poi risale sulla banchina
  // dopo il passaggio le inquadrature sono strette sulla vittima: i corpi vicini non devono coprirle
- if(T>TI+58){for(const d of TR.deb)if(d.keep&&d.m.visible&&Math.abs(d.m.position.x-XI)<700&&d.m.position.x>XI-700)d.m.visible=false}
+ if(T>=TI+30){for(const d of TR.deb)if(d.keep&&d.m.visible&&d.m.position.x>XI-(T>TI+58?700:150))d.m.visible=false}
  // lasciata andare: le ginocchia cedono e crolla di lato tra le rotaie
  if(T>=TE&&T<=TE+26){const u=(T-TE)/26,a=ez(Math.min(1,u*2.2)),b=ez(Math.max(0,(u-.3)/.7));v.fpose=P({h:640-150*a*(1-b),rot:-rad(88)*b,drop:505*b,t:-4+30*a*(1-b),hd:-8-20*a,tw:0,x:0,n:[-200*b+40,330*b-100*(1-b)],f:[260*b,300*b-60*(1-b)],nl:[-250*b-120*a*(1-b),0,10*b],fl:[240*b+80*a*(1-b),0,-10*b]});v.fk=.4;v.y=Math.min(TD,v.y+8+u*30);if(T===TE+18){sfx('thud');shake=10}}
  if(T===TE){slowN=1;S.hold=0;goreSet(v,.78);
   for(let i=0;i<5;i++)decals.push({x:v.x+(Math.random()-.5)*260,z:TZ+(Math.random()-.5)*200,dy:TD,r:0,R:60+Math.random()*90,c:'#7a0711',slow:1});
-  k.fpose=P({h:575,t:-2,hd:4,tw:10,n:[170,90],f:[150,60]});k.fk=.15;CUT(v.x-80,-TD+300,1.1,{yaw:-.4,pitch:.55,fov:32,tz:TZ,free:1,dol:.0008})}
- if(T===TE+60)TR.G.visible=false;
+  k.fpose=P({h:575,t:-2,hd:4,tw:10,n:[170,90],f:[150,60]});k.fk=.15;CUT(XI-40,-TD+240,1.7,{yaw:-Math.PI/2+.2,pitch:.3,fov:34,tz:TZ,free:1,dol:.0008})}
  if(T===TE+2){for(let i=0;i<6;i++)decals.push({x:XI-200-Math.random()*1400,z:TZ+(Math.random()-.5)*500,dy:TD,r:0,R:70+Math.random()*120,c:'#7a0711',slow:1})}
- if(T===TE+60){const h=headW(k);CUT(h.x,h.y-40,2.3,{yaw:Math.PI/2+.45,fov:28,tz:TZ,free:1});sottot('«Capolinea.»',70)}
+ if(T===TE+60){const h=headW(k);CUT(h.x,h.y-40,2.1,{yaw:Math.PI/2+.12,pitch:.06,fov:28,tz:TZ,free:1});sottot('«Capolinea.»',70)}
  const TU=TE+110;
- // risalita: cammina fino alla parete della banchina, appoggia le mani sul bordo (le mani restano lì), si piega, spinge,
- // porta un ginocchio sul bordo e si alza. Le mani sono tenute sul bordo correggendo la posa a ogni fotogramma.
- const WZ0=M.PE-78,LEDGE=8,LZ=M.PE+28;
- if(T===TU-6){S.k0=[k.x,k.y];CUT(XI-200,40,.9,{yaw:.62,pitch:.2,fov:32,tz:M.PE-220,ease:.05,free:1});sottot('',0);k.fpose=null}
- if(T>=TU&&T<TU+26){const e=(T-TU)/26;k.yawO=0;k.zO=k.zc=TZ+(WZ0-TZ)*e;k.x=S.k0[0]+(XI-260-S.k0[0])*e;k.fclip={c:'walkF',f:((T-TU)*.55)%29,fp:Math.max(0,(T-TU-1)*.55)%29,b:T<TU+3?10:4}}
- if(T===TU+26){k.fclip=null;k.zO=k.zc=WZ0;S.hn=[200,140];S.hf=[200,140];k.fpose=P({h:575,t:12,hd:-6,tw:0,n:S.hn,f:S.hf});k.fk=.35;sfx('stoffa')}
- if(T>TU+26&&T<=TU+82&&k.fpose){const r=T-TU;let h=575,t=12,hd=-6,y=TD,z=WZ0,nl=null,fl=null;
-  if(r<=34){}// mani appoggiate
-  else if(r<=40){const e=ez((r-34)/6);h=575-60*e;t=12+8*e}// si piega per darsi lo slancio
-  else if(r<=58){const e=ez((r-40)/18);h=515+50*e;t=20+16*e;hd=-6+14*e;y=TD-305*e;nl=[-60*e,0,0];fl=[160*e,0,0];if(r===41)sfx('sforzo')}// spinge sulle braccia: il corpo sale lungo la parete
-  else if(r<=70){const e=ez((r-58)/12);y=TD-305-55*e;z=WZ0+(M.PE+130-WZ0)*e;h=565-185*e;t=36+6*e;hd=8;nl=[-60+260*e,0,0];fl=[160-90*e,0,0];if(r===64)sfx('thud')}// ginocchio sul bordo
-  else{const e=ez((r-70)/12);y=0;z=M.PE+130;h=380+195*e;t=42-38*e;hd=8-8*e;nl=[200*(1-e),0,0];fl=[70*(1-e),0,0]}// si alza
-  k.y=y;k.zO=k.zc=z;k.yawO=0;
-  const P0={h,t,hd,tw:0,n:S.hn.slice(),f:S.hf.slice()};if(nl)P0.nl=nl;if(fl)P0.fl=fl;
-  if(r>=70){const e=ez((r-70)/12);P0.n=[S.hn[0]+(170-S.hn[0])*e,S.hn[1]+(90-S.hn[1])*e];P0.f=[S.hf[0]+(150-S.hf[0])*e,S.hf[1]+(60-S.hf[1])*e]}
-  k.fpose=P(P0);k.fk=.5;
-  // le mani restano sul bordo: correggo il bersaglio delle mani con quanto sono lontane dal bordo (in alto/basso e avanti/indietro)
-  if(r<70){pose3D(k);for(const sd of['R','L']){const hw=handW(k,sd),dy=hw.y-LEDGE,dz=LZ-hw.z,tg=sd==='R'?(k.f>0?S.hn:S.hf):(k.f>0?S.hf:S.hn);tg[1]+=dy*.5;tg[0]+=dz*.5;tg[0]=Math.max(20,Math.min(360,tg[0]));tg[1]=Math.max(-200,Math.min(380,tg[1]))}}}
- if(T>TU+82&&T<=TU+98){const e=ez((T-TU-82)/16);k.zO=k.zc=(M.PE+130)*(1-e);k.yawO=e*(k.f>0?YAW:-YAW);if(T===TU+83){k.fpose=P({h:575,t:4,hd:0,tw:0,n:[170,90],f:[150,60]});k.fk=.15}}
- if(T===TU+98){k.zO=k.zc=0;k.yawO=null;k.fpose=null}
+ // fine: inquadratura larga del rottame, poi stacco su di lui già sulla banchina (come in un film: la risalita non si vede)
+ if(T===TU-6){CUT(Math.min(XI,950),150,.62,{yaw:.5,pitch:.45,fov:38,tz:TZ*.5,ease:.03,free:1,dol:.001});sottot('',0)}
+ if(T===TU+40){const X=Math.max(300,Math.min(1350,XI+520));k.x=X;k.y=0;k.zO=k.zc=-150;k.yawO=Math.PI*.78;k.fclip=null;k.fpose=P({h:575,t:10,hd:22,tw:0,n:[150,110],f:[130,90]});k.fk=1;const h=headW(k);CUT(X+40,300,1.3,{yaw:-.6,pitch:.14,fov:30,tz:-300,free:1,dol:.0012})}
+ if(T===TU+84){k.yawO=null;k.zO=k.zc=0;k.fpose=null}
  if(T===TU+100){say('ACCOPPALO',420)}
- if(T===TU+220){TR.G.visible=false;endWin(k)}}
+ if(T===TU+220){endWin(k)}}
 if(typeof FATF_EXTRA!=='undefined'){FATF_EXTRA.treno=fTreno;FAT_INFO.treno=['Metro Giovanni XXIII','Capolinea'];OGGK.treno=['treno','persone']}
