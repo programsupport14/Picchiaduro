@@ -18,12 +18,12 @@ function splitZ(G,zc){G.updateMatrixWorld(true);const inv=new THREE.Matrix4().co
  return out}
 function metroPick(c){const S=INTER.sala,o=c===p1?p2:p1;
  if(tick>=S.box.rt&&Math.abs(c.x-METRO.VX)<260&&Math.abs(o.x-c.x)<330&&o.y===0&&!o.ko&&!invul(o)&&!(o.m&&MOVES[o.m]&&MOVES[o.m].stun&&o.m!=='hurt'))return'sbatti';return null}
-async function buildMetro(){const [vmM]=await Promise.all([loadOgg('distributori'),loadOgg('treno')]);const G=new THREE.Group(),rnd=(a=>()=>(a=(a*16807)%2147483647)/2147483647)(7713),M=METRO;
+async function buildMetro(){const [vmM,,,fondo]=await Promise.all([loadOgg('distributori'),loadOgg('treno'),loadOgg('persone'),new THREE.TextureLoader().loadAsync('arene/metro_fondo.jpg').catch(()=>null)]);const G=new THREE.Group(),rnd=(a=>()=>(a=(a*16807)%2147483647)/2147483647)(7713),M=METRO;
  // banchina: lastre di granito chiaro lucide, con le fughe
  const granT=canvasTex(1024,1024,b=>{b.fillStyle='#b9b6b0';b.fillRect(0,0,1024,1024);for(let i=0;i<26000;i++){const v=rnd();b.fillStyle=v<.45?`rgba(40,38,36,${rnd()*.22})`:v<.8?`rgba(255,255,255,${rnd()*.18})`:`rgba(120,90,80,${rnd()*.15})`;b.fillRect(rnd()*1024,rnd()*1024,1+rnd()*3,1+rnd()*3)}
   b.strokeStyle='rgba(60,58,56,.55)';b.lineWidth=3;for(let i=0;i<=4;i++){b.beginPath();b.moveTo(i*256,0);b.lineTo(i*256,1024);b.stroke();b.beginPath();b.moveTo(0,i*256);b.lineTo(1024,i*256);b.stroke()}});
  granT.wrapS=granT.wrapT=THREE.RepeatWrapping;granT.repeat.set(9,3);
- const gran=new THREE.MeshStandardMaterial({map:granT,roughness:.32,metalness:.05});
+ const gran=new THREE.MeshStandardMaterial({map:granT,color:0x8a8a8a,roughness:.26,metalness:.05});
  const plat=new THREE.Mesh(new THREE.BoxGeometry(7000,60,1500),gran);plat.position.set(900,-30,M.PE+750);plat.receiveShadow=true;G.add(plat);
  // striscia gialla tattile e linea bianca sul bordo
  const tacT=canvasTex(256,64,b=>{b.fillStyle='#e8b818';b.fillRect(0,0,256,64);b.fillStyle='rgba(0,0,0,.18)';for(let x=8;x<256;x+=16)for(let y=8;y<64;y+=16){b.beginPath();b.arc(x,y,4,0,7);b.fill()}});tacT.wrapS=THREE.RepeatWrapping;tacT.repeat.set(60,1);
@@ -45,6 +45,7 @@ async function buildMetro(){const [vmM]=await Promise.all([loadOgg('distributori
   // parte bassa (dentro la fossa): cemento scuro sporco, così da davanti si vede lo stacco dei binari
   const q=b.createLinearGradient(0,372,0,512);q.addColorStop(0,'#3a3835');q.addColorStop(1,'#1c1b1a');b.fillStyle=q;b.fillRect(0,372,1024,140);for(let i=0;i<900;i++){b.fillStyle=`rgba(0,0,0,${rnd()*.25})`;b.fillRect(rnd()*1024,372+rnd()*140,2+rnd()*8,1+rnd()*5)}b.fillStyle='#111';b.fillRect(0,368,1024,6)});wallT.wrapS=THREE.RepeatWrapping;wallT.repeat.set(7,1);
  const wallM=new THREE.MeshStandardMaterial({map:wallT,roughness:.4,metalness:.05});
+ const WALL0=G.children.length;
  const wall=new THREE.Mesh(new THREE.PlaneGeometry(9000,1560),wallM);wall.position.set(900,1200-780-M.TD,M.WZ);G.add(wall);
  const sign=canvasTex(1024,192,b=>{b.fillStyle='#14233f';b.fillRect(0,0,1024,192);b.fillStyle='#b3161b';b.fillRect(0,0,1024,14);b.fillRect(0,178,1024,14);
   b.fillStyle='#fff';b.fillRect(40,36,120,120);b.fillStyle='#b3161b';b.font='900 112px Arial';b.textAlign='center';b.textBaseline='middle';b.fillText('M',100,100);
@@ -56,10 +57,15 @@ async function buildMetro(){const [vmM]=await Promise.all([loadOgg('distributori
  [-140,420,1380,1940].forEach((x,i)=>{const fr=new THREE.Mesh(new THREE.BoxGeometry(400,290,12),new THREE.MeshStandardMaterial({color:0x2a2a2c,metalness:.6,roughness:.4}));fr.position.set(x,240,M.WZ+8);G.add(fr);const p=new THREE.Mesh(new THREE.PlaneGeometry(376,266),new THREE.MeshStandardMaterial({map:ads[i],roughness:.25,emissive:0xffffff,emissiveMap:ads[i],emissiveIntensity:.35}));p.position.set(x,240,M.WZ+15);G.add(p)});
  // canalina dei cavi lungo la parete e luci di servizio
  const tray=new THREE.Mesh(new THREE.BoxGeometry(9000,30,40),new THREE.MeshStandardMaterial({color:0x3b3d40,metalness:.5,roughness:.5}));tray.position.set(900,-120,M.WZ+30);G.add(tray);
+ const WALL1=G.children.length;
  // soffitto e neon (due file: sopra la banchina e sopra i binari)
  const ceil=new THREE.Mesh(new THREE.PlaneGeometry(9000,2400),new THREE.MeshStandardMaterial({color:0x2f2f33,roughness:.9}));ceil.rotation.x=Math.PI/2;ceil.position.set(900,1180,-900);ceil.scale.y=1.5;G.add(ceil);
  const neonM=new THREE.MeshBasicMaterial({color:0xf4f8ff,toneMapped:false}),hous=new THREE.MeshStandardMaterial({color:0x555559,metalness:.4,roughness:.5});
- for(const z of[-120,M.TZ,M.TZ2])for(let x=-1400;x<=3200;x+=460){const h=new THREE.Mesh(new THREE.BoxGeometry(330,14,46),hous);h.position.set(x,1150,z);G.add(h);const n=new THREE.Mesh(new THREE.BoxGeometry(300,8,22),neonM);n.position.set(x,1140,z);G.add(n)}
+ const neonFar=[];for(const z of[-120,M.TZ,M.TZ2])for(let x=-1400;x<=3200;x+=460){const h=new THREE.Mesh(new THREE.BoxGeometry(330,14,46),hous);h.position.set(x,1150,z);G.add(h);const n=new THREE.Mesh(new THREE.BoxGeometry(300,8,22),neonM);n.position.set(x,1140,z);G.add(n);if(z===M.TZ2)neonFar.push(h,n)}
+ // sfondo dipinto (stazione Giovanni XXIII: banchina di fronte, piastrelle, orologio, tabellone Stesicoro / Poggio Lupo):
+ // sostituisce parete, cartelli e manifesti fatti col codice; i binari, la fossa e le gallerie restano in 3D
+ if(fondo){for(const o of G.children.slice(WALL0,WALL1))o.visible=false;fondo.colorSpace=THREE.SRGBColorSpace;fondo.anisotropy=8;const H=2420,Wd=H*2048/790,bd=new THREE.Mesh(new THREE.PlaneGeometry(Wd,H),new THREE.MeshBasicMaterial({map:fondo,toneMapped:false,fog:false}));bd.position.set(900,-M.TD+H/2-40,M.WZ);G.add(bd);
+  ceil.scale.y=.85;ceil.position.z=-560;for(const o of neonFar)o.visible=false}
  // colonne alle estremità della banchina: i muri da cui si rimbalza (in partita il bordo è a 90 e a 1710)
  const colM=new THREE.MeshStandardMaterial({map:wallT.clone(),roughness:.35});colM.map.repeat.set(.5,1.6);colM.map.needsUpdate=true;
  for(const x of[-40,1840]){const c=new THREE.Mesh(new THREE.BoxGeometry(170,1200,170),colM);c.position.set(x,600,-150);c.castShadow=true;G.add(c);const b=new THREE.Mesh(new THREE.BoxGeometry(186,40,186),new THREE.MeshStandardMaterial({color:0x2a2a2a,roughness:.5}));b.position.set(x,20,-150);G.add(b)}
@@ -95,7 +101,7 @@ async function buildMetro(){const [vmM]=await Promise.all([loadOgg('distributori
  M.G=G;G.visible=false;scene.add(G);ARENAS.metro=G}
 // ---------- disegno in partita: tabellone, distributore ----------
 function metroDraw(){if(!METRO.G||curArena!=='metro')return;const M=METRO,S=INTER.sala;
- const arr=state==='fatality'&&fatKind==='treno'&&fatT>60&&fatT<230,txt=arr?((tick>>4)&1?'TRENO IN ARRIVO':'  ALLONTANARSI  '):'PROSSIMO TRENO: --';
+ const arr=state==='fatality'&&fatKind==='treno'&&fatT>60&&fatT<230,txt=arr?((tick>>4)&1?'TRENO IN ARRIVO':'  ALLONTANARSI  '):((tick>>8)&1?'POGGIO LUPO  6\'':'STESICORO    2\'');
  if(M.board&&txt!==M.board.last){M.board.last=txt;const b=M.board.cv.getContext('2d');b.fillStyle='#0a0705';b.fillRect(0,0,512,96);b.font='700 40px "Courier New",monospace';b.textAlign='center';b.textBaseline='middle';b.shadowColor='#ff9a20';b.shadowBlur=10;b.fillStyle=arr?'#ffb02a':'#ff9a20';b.fillText(txt,256,50);b.shadowBlur=0;b.fillStyle='rgba(0,0,0,.35)';for(let x=0;x<512;x+=4)b.fillRect(x,0,1,96);M.board.tx.needsUpdate=true}
  if(M.sig){const g=arr;M.sig.lr.material.color.set(g?0x3a0806:0xff2a1a);M.sig.lg.material.color.set(g?0x2aff5a:0x103a18)}
  if(M.vend&&S){const a=tick-S.box.t;M.vend.rotation.x=a>=0&&a<90?-.05*Math.exp(-a/14)*Math.sin(a*.55):0;M.crack.visible=S.box.t>0&&a>=0&&a<900;
@@ -116,17 +122,33 @@ function paxMesh(i,y0,sit){const G=new THREE.Group(),cl=new THREE.MeshStandardMa
 function trainPax(L,y0){// 2 carrozze: 16 passeggeri ciascuna, 6 proprio sulla linea del taglio
  TR.pax=[];TR.cars.forEach((car,ci)=>{for(let i=0;i<16;i++){const cut=i<6,z=cut?(i%2?1:-1)*(20+((i*37)%90)):(i%2?1:-1)*(160+((i*53)%170)),sit=!cut&&i%3===0,x=260+((i*613+ci*311)%Math.max(600,L-520)),m=paxMesh(i+ci*5,y0,sit);
   m.position.set(x,y0,z);m.rotation.y=Math.PI/2+(i%2?.4:-.4)+(sit?(z>0?Math.PI/2:-Math.PI/2):0);const half=car.halves[z>=0?0:1].userData.Hf;half.add(m);TR.pax.push({m,ci,x,z,cut,done:0})}})}
-function trenoClean(){for(const d of TR.deb)scene.remove(d.m);TR.deb=[];for(const s of TR.splat)if(s.parent)s.parent.remove(s);TR.splat=[];for(const p of TR.pax){p.m.visible=true;p.done=0;p.m.rotation.x=0}}
+// persone vere (modello Meshy con 24 persone in 3 file da 8): divise una per una al caricamento, piedi a y=0
+function extractPeople(src,nx,ny){const R=src.clone(true);R.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(R),inv=new THREE.Matrix4().copy(R.matrixWorld).invert(),mm=new THREE.Matrix4(),v=new THREE.Vector3(),cells=[];for(let i=0;i<nx*ny;i++)cells.push([]);
+ R.traverse(o=>{if(!o.isMesh)return;const g=o.geometry,P=g.attributes.position,N=g.attributes.normal,U=g.attributes.uv,n=P.count;mm.multiplyMatrices(inv,o.matrixWorld);const nm=new THREE.Matrix3().getNormalMatrix(mm);
+  const pos=new Float32Array(n*3),nor=N?new Float32Array(n*3):null,uv=U?new Float32Array(n*2):null;for(let i=0;i<n;i++){v.fromBufferAttribute(P,i).applyMatrix4(mm);pos[i*3]=v.x;pos[i*3+1]=v.y;pos[i*3+2]=v.z;if(N){v.fromBufferAttribute(N,i).applyMatrix3(nm).normalize();nor[i*3]=v.x;nor[i*3+1]=v.y;nor[i*3+2]=v.z}if(U){uv[i*2]=U.getX(i);uv[i*2+1]=U.getY(i)}}
+  const ix=g.index?g.index.array:null,nt=ix?ix.length/3:n/3,I=t=>ix?ix[t]:t,A=cells.map(()=>[]);const W=bb.max.x-bb.min.x,H=bb.max.y-bb.min.y;
+  for(let t=0;t<nt;t++){const a=I(t*3),b=I(t*3+1),c=I(t*3+2),cx=(pos[a*3]+pos[b*3]+pos[c*3])/3,cy=(pos[a*3+1]+pos[b*3+1]+pos[c*3+1])/3,col=Math.min(nx-1,Math.max(0,Math.floor((cx-bb.min.x)/W*nx))),row=Math.min(ny-1,Math.max(0,Math.floor((bb.max.y-cy)/H*ny)));A[row*nx+col].push(a,b,c)}
+  A.forEach((tri,ci)=>{if(!tri.length)return;const map=new Map(),P2=[],N2=[],U2=[],I2=[];for(const k of tri){let j=map.get(k);if(j===undefined){j=map.size;map.set(k,j);P2.push(pos[k*3],pos[k*3+1],pos[k*3+2]);if(nor)N2.push(nor[k*3],nor[k*3+1],nor[k*3+2]);if(uv)U2.push(uv[k*2],uv[k*2+1])}I2.push(j)}
+   const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute(P2,3));if(nor)q.setAttribute('normal',new THREE.Float32BufferAttribute(N2,3));if(uv)q.setAttribute('uv',new THREE.Float32BufferAttribute(U2,2));q.setIndex(I2);cells[ci].push(new THREE.Mesh(q,o.material))})});
+ const out=[];for(const ms of cells){if(!ms.length)continue;const G=new THREE.Group();for(const m of ms)G.add(m);const b=new THREE.Box3().setFromObject(G),c=b.getCenter(new THREE.Vector3()),h=b.max.y-b.min.y;if(h<=0)continue;
+  for(const m of ms)m.geometry.translate(-c.x,-b.min.y,-c.z);G.userData.h=h;out.push(G)}return out}
+const FLESH=new THREE.MeshStandardMaterial({color:0x7a0710,roughness:.3,side:THREE.BackSide,emissive:0x220000});
+function trainPaxReal(L,y0){const PE=TR.people||(TR.people=extractPeople(OGG.persone,8,3));if(!PE.length)return false;TR.pax=[];let k=0;
+ TR.cars.forEach((car,ci)=>{for(let i=0;i<14;i++){const cut=i<6,P0=PE[(k++*5+ci*7)%PE.length],h=560+((i*37)%60),sc=h/P0.userData.h,x=280+((i*577+ci*311)%Math.max(600,L-560));
+   if(!cut){const z=(i%2?1:-1)*(170+((i*53)%160)),m=P0.clone();m.scale.setScalar(sc);m.position.set(x,y0,z);m.rotation.y=(i*1.7)%6.28;car.halves[z>=0?0:1].userData.Hf.add(m);TR.pax.push({m,ci,x,z,cut:false});continue}
+   const tmp=new THREE.Group(),m=P0.clone();m.scale.setScalar(sc);m.position.set(x,y0,(i%2?1:-1)*12);m.rotation.y=i%3?Math.PI/2:-Math.PI/2;tmp.add(m);const hs=splitZ(tmp,0);
+   hs.forEach((g,hI)=>{for(const me of[...g.children]){const f=new THREE.Mesh(me.geometry,FLESH);f.frustumCulled=false;g.add(f)}car.halves[hI].userData.Hf.add(g)});TR.pax.push({ci,x,z:0,cut:true,real:true,hs})}});return true}
+function trenoClean(){for(const d of TR.deb)scene.remove(d.m);TR.deb=[];for(const s of TR.splat)if(s.parent)s.parent.remove(s);TR.splat=[];for(const p of TR.pax){if(p.m){p.m.visible=true;p.m.rotation.x=0}p.done=0}}
 const SPLT=()=>TR.splT||(TR.splT=canvasTex(128,128,b=>{b.clearRect(0,0,128,128);b.fillStyle='#7d0610';b.beginPath();b.arc(64,64,34,0,7);b.fill();for(let i=0;i<14;i++){const a=Math.random()*6.28,r=30+Math.random()*28;b.beginPath();b.arc(64+Math.cos(a)*r,64+Math.sin(a)*r,4+Math.random()*9,0,7);b.fill()}b.fillStyle='rgba(190,20,30,.7)';b.beginPath();b.arc(56,58,16,0,7);b.fill()}));
 // macchie di sangue attaccate alle ossa (restano addosso fino al round dopo)
 function bloodSplat(c,bone,sz){if(!c||!c.rig||!c.rig.B[bone])return;const b=c.rig.B[bone],s=new THREE.Sprite(new THREE.SpriteMaterial({map:SPLT(),transparent:true,depthWrite:false,rotation:Math.random()*6.28}));const w=new THREE.Vector3();b.getWorldPosition(w);s.position.copy(w).add(new THREE.Vector3((Math.random()-.5)*50,(Math.random()-.5)*50,(Math.random()-.5)*50+20));s.scale.set(sz,sz,1);scene.add(s);b.attach(s);TR.splat.push(s)}
 // un passeggero tagliato: sparisce e al suo posto volano i pezzi, con il sangue
-function paxCut(p,dir){const M=METRO,w=new THREE.Vector3(),q=new THREE.Quaternion();p.m.visible=false;const parts=p.m.userData.parts;
+function paxCut(p,dir){const M=METRO,w=new THREE.Vector3(),q=new THREE.Quaternion();if(p.real){const bx=TR.G.position.x+TR.cars[p.ci].halves[0].position.x+p.x,bz=METRO.TZ;for(let i=0;i<90;i++){const a=Math.random()*6.28,s=4+Math.random()*18;fx.push({x:bx,y:GROUND+METRO.TD-150-Math.random()*520,z:bz+(Math.random()-.5)*120,vz:Math.sin(a)*s,vx:-Math.random()*30,vy:-Math.random()*11,l:55+Math.random()*40,c:Math.random()<.3?'#6d0a12':'#b80c1c',r:2+Math.random()*5,g:.5,blood:1,stain:1})}sfx('sangue');sfx('ossa');return}p.m.visible=false;const parts=p.m.userData.parts;
  for(const k in parts){const o=parts[k];o.getWorldPosition(w);o.getWorldQuaternion(q);const halves=k==='t'?2:1;for(let h=0;h<halves;h++){const g=k==='t'?new THREE.CapsuleGeometry(56,40,6,12):o.geometry,m=new THREE.Mesh(g,o.material);if(k==='t'||Math.random()<.5){const cap=new THREE.Mesh(new THREE.SphereGeometry(k==='t'?52:24,10,8),GORE_M);cap.position.y=(h?-1:1)*(k==='t'?40:60);cap.scale.y=.35;m.add(cap)}m.position.copy(w);if(k==='t')m.position.y+=h?55:-55;m.quaternion.copy(q);scene.add(m);
   TR.deb.push({m,vx:-14-Math.random()*32,vy:6+Math.random()*14,vz:(p.z>=0?1:-1)*(4+Math.random()*12)+(Math.random()-.5)*6,rx:(Math.random()-.5)*.5,rz:(Math.random()-.5)*.5,fl:-M.TD+20})}}
  p.m.getWorldPosition(w);for(let i=0;i<55;i++){const a=Math.random()*6.28,s=4+Math.random()*16;fx.push({x:w.x,y:GROUND-w.y-280-Math.random()*200,z:w.z,vz:Math.sin(a)*s,vx:-Math.random()*26,vy:-Math.random()*10,l:50+Math.random()*40,c:Math.random()<.3?'#6d0a12':'#c8101f',r:1.8+Math.random()*4.5,g:.5,blood:1,stain:1})}
  if(Math.random()<.6)sfx('sangue');sfx('ossa')}
-const GORE_M=new THREE.MeshStandardMaterial({color:0x8a0a12,roughness:.35,emissive:0x2a0000});
+var GORE_M=new THREE.MeshStandardMaterial({color:0x8a0a12,roughness:.35,emissive:0x2a0000});
 function debStep(){for(const d of TR.deb){if(d.st)continue;if(Math.random()<.5)fx.push({x:d.m.position.x,y:GROUND-d.m.position.y,z:d.m.position.z,vx:d.vx*.2,vy:-1,vz:0,l:30+Math.random()*20,c:'#a00c18',r:1.5+Math.random()*2.5,g:.4,blood:1,stain:1});d.vy-=1.1;d.m.position.x+=d.vx;d.m.position.y+=d.vy;d.m.position.z+=d.vz;d.m.rotation.x+=d.rx;d.m.rotation.z+=d.rz;d.vx*=.985;
   if(d.m.position.y<d.fl+20){d.m.position.y=d.fl+20;if(Math.abs(d.vy)>5){d.vy=-d.vy*.3;d.vx*=.6;d.vz*=.5;fx.push({x:d.m.position.x,y:GROUND+METRO.TD-4,z:d.m.position.z,vx:0,vy:-1,l:30,c:'#8a0a14',r:3,g:.3,blood:1,stain:1})}else{d.st=1}}}}
 function buildTrain(){if(TR.G)return TR.G;if(OGG.treno){try{return buildTrainModel()}catch(e){console.warn('treno',e)}}const G=new THREE.Group(),M=METRO,y0=-M.TD+60,H=1020,hw=TR.Wd/2,rnd=(a=>()=>(a=(a*16807)%2147483647)/2147483647)(3131);
@@ -163,7 +185,7 @@ function buildTrainModel(){const G=new THREE.Group(),M=METRO,y0=-M.TD+46;
  for(let ci=0;ci<2;ci++){const car={halves:[]};[1,-1].forEach((s,h)=>{const Hf=ci?halves[h].clone():halves[h],P=new THREE.Group();P.add(Hf);
    // luce dentro la carrozza: si vede quando le due metà si aprono
    const lp=new THREE.Mesh(new THREE.BoxGeometry(L-500,8,30),new THREE.MeshBasicMaterial({color:0xfff2d0,toneMapped:false}));lp.position.set(L/2,y0+W.userData.h-90,s*TR.Wd*.25);Hf.add(lp);P.userData={s,Hf};G.add(P);car.halves.push(P)});TR.cars.push(car)}
- trainPax(L,y0+W.userData.h*.17);
+ if(!(OGG.persone&&trainPaxReal(L,y0+W.userData.h*.17)))trainPax(L,y0+W.userData.h*.17);
  const flT=canvasTex(256,256,b=>{const q=b.createRadialGradient(128,128,0,128,128,128);q.addColorStop(0,'rgba(255,255,240,1)');q.addColorStop(.2,'rgba(255,250,210,.8)');q.addColorStop(1,'rgba(255,240,200,0)');b.fillStyle=q;b.fillRect(0,0,256,256)});
  for(const dz of[-TR.Wd*.3,TR.Wd*.3]){const f=new THREE.Sprite(new THREE.SpriteMaterial({map:flT,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false}));f.scale.set(480,480,1);f.position.set(-30,y0+W.userData.h*.28,dz);G.add(f);TR.lights.push(f)}
  const hl=new LProxy(0xfff2d0,0,3200,1);hl.position.set(-200,y0+400,0);G.add(hl);TR.hl=hl;G.visible=false;scene.add(G);TR.G=G;return G}
@@ -201,13 +223,13 @@ function fTreno(T,k,v,f){propsInit();const M=METRO,TZ=M.TZ,TD=M.TD,ez=x=>{x=Math
  if(T===TI-42){CUT(XI-560,300,1.3,{yaw:-Math.PI/2+.2,pitch:.04,fov:30,tz:TZ+80,free:1});tromba()}
  if(T===TI-20){CUT(XI+300,300,.78,{yaw:-.8,pitch:.12,fov:36,tz:TZ,free:1,dol:.002})}
  // 3) l'impatto: il muso si spacca sulla faccia della vittima e le due metà del treno si aprono attorno a loro
- if(T===TI){stop=8;shake=90;flash=.7;slowN=3;sfx('schianto');sfx('lamiera');sfx('vetro');sfx('ossa');camKick={t:18,x:XI,a:.16};tintOn(v,.4,0x8a0a12,0x1a0000);for(const b of['head','neck','spine','hips','uR','uL','lR','lL'])for(let i=0;i<2;i++)bloodSplat(v,b,60+Math.random()*50);for(let i=0;i<90;i++){const a=Math.random()*6.28,s=6+Math.random()*22;fx.push({x:XI+20,y:GROUND-150-Math.random()*800,z:TZ+(Math.random()-.5)*600,vz:Math.sin(a)*s,vx:-Math.random()*s-4,vy:Math.cos(a)*s*.6-6,l:60+Math.random()*40,c:Math.random()<.5?'#55585c':'#8a8e94',r:4+Math.random()*7,g:.6,chunk:1})}
+ if(T===TI){stop=8;shake=90;flash=.7;slowN=3;sfx('schianto');sfx('lamiera');sfx('vetro');sfx('ossa');camKick={t:18,x:XI,a:.16};goreSet(v,.35);for(let i=0;i<90;i++){const a=Math.random()*6.28,s=6+Math.random()*22;fx.push({x:XI+20,y:GROUND-150-Math.random()*800,z:TZ+(Math.random()-.5)*600,vz:Math.sin(a)*s,vx:-Math.random()*s-4,vy:Math.cos(a)*s*.6-6,l:60+Math.random()*40,c:Math.random()<.5?'#55585c':'#8a8e94',r:4+Math.random()*7,g:.6,chunk:1})}
   CUT(XI+60,280,1,{yaw:-.5,pitch:.06,fov:34,tz:TZ,free:1});
   const hp=headW(v);for(let i=0;i<120;i++){const a=(Math.random()-.5)*2.2,s=8+Math.random()*26;fx.push({x:hp.x+4,y:GROUND-hp.y+(Math.random()-.5)*60,z:TZ+(Math.random()-.5)*60,vz:Math.sin(a)*s*.6,vx:-Math.cos(a)*s*.25-Math.random()*V*.25,vy:-Math.random()*9,l:60+Math.random()*40,c:Math.random()<.25?'#6d0a12':'#c8101f',r:1.6+Math.random()*4.5,g:.5,blood:1,stain:1})}
   for(let i=0;i<70;i++){const a=Math.random()*6.28,s=6+Math.random()*18;fx.push({x:XI+10,y:GROUND-300-Math.random()*500,z:TZ+(Math.random()-.5)*500,vz:Math.sin(a)*s,vx:-Math.random()*s,vy:Math.cos(a)*s*.6-4,l:50+Math.random()*30,c:'#cfe9ff',r:2+Math.random()*3,g:.55,chunk:1})}}
  if(T===TI+5)CUT(XI-1250,330,1.05,{yaw:-Math.PI/2,pitch:.03,fov:38,tz:TZ,free:1});
  if(T===TI+14)slowN=2;
- if(T>TI&&T<TI+95&&!v.gone){const u=(T-TI)/95;tintOn(v,.4+.35*u,0x8a0a12,0x1a0000);if(T%4===0){const bs=['head','neck','spine','hips','uR','uL','lR','lL','tR','tL','sR','sL'];bloodSplat(v,bs[(T>>2)%bs.length],50+Math.random()*60)}if(T%9===0)bloodSplat(k,['lR','lL','uR','uL','head','spine'][(T/9|0)%6],40+Math.random()*40);if(T%3===0){v.fpose.n=[(Math.random()-.3)*260,-200+(Math.random()-.5)*200];v.fpose.f=[(Math.random()-.3)*260,-150+(Math.random()-.5)*200];v.fpose.hd=-30+Math.random()*50;v.fpose.t=-14+Math.random()*24}}
+ if(T>TI&&T<TI+95&&!v.gone){const u=(T-TI)/95;goreSet(v,.3+.42*u);goreSet(k,.28*u);if(T%3===0){v.fpose.n=[(Math.random()-.3)*260,-200+(Math.random()-.5)*200];v.fpose.f=[(Math.random()-.3)*260,-150+(Math.random()-.5)*200];v.fpose.hd=-30+Math.random()*50;v.fpose.t=-14+Math.random()*24}}
  if(T>TI&&xf+2*(TR.L+TR.gap)>XI-200){// scintille sul taglio, sulla banchina e sul muro; sangue e schegge trascinati dal treno
   for(let i=0;i<6;i++)fx.push({x:XI+20+Math.random()*40,y:GROUND-60-Math.random()*900+TD*.4,z:TZ+(Math.random()<.5?-1:1)*(60+Math.random()*80),vz:(Math.random()-.5)*14,vx:-6-Math.random()*22,vy:-Math.random()*10,l:14+Math.random()*12,c:Math.random()<.5?'#ffd27a':'#fff4c0',r:1.2+Math.random()*2,g:.4,glow:1});
   for(let i=0;i<4;i++){const xs=XI-Math.random()*1800;fx.push({x:xs,y:GROUND-6,z:M.PE+10,vz:4+Math.random()*8,vx:-4-Math.random()*14,vy:-3-Math.random()*8,l:16+Math.random()*12,c:'#ffcf6a',r:1.4+Math.random()*2,g:.45,glow:1});fx.push({x:xs,y:GROUND-200-Math.random()*700,z:M.TZ2+40,vz:Math.random()*6,vx:-4-Math.random()*14,vy:-2-Math.random()*6,l:16+Math.random()*12,c:'#ffcf6a',r:1.4+Math.random()*2,g:.45,glow:1})}
@@ -219,7 +241,7 @@ function fTreno(T,k,v,f){propsInit();const M=METRO,TZ=M.TZ,TD=M.TD,ez=x=>{x=Math
  if(T===TI+30){const h=headW(v);CUT(XI,h.y-20,1.35,{yaw:Math.PI/2,pitch:.04,fov:36,tz:TZ,free:1,dol:.0015})}
  if(T===TI+62){const h=headW(k);CUT((h.x+XI)/2,h.y-60,1.5,{yaw:Math.PI/2-.62,pitch:.26,fov:32,tz:TZ,free:1,dol:.001})}
  // 4) passato il treno: lo lascia cadere, morto, tra le rotaie; poi risale sulla banchina
- if(T===TE){slowN=1;S.hold=0;sfx('thud');v.fpose=P({h:640,rot:-rad(88),drop:505,t:-4,hd:-8,tw:0,x:0,n:[-200,330],f:[260,300],nl:[-250,0,10],fl:[240,0,-10]});v.fk=.35;v.y=TD;tintOn(v,.85,0x4a0006,0x000000);
+ if(T===TE){slowN=1;S.hold=0;sfx('thud');v.fpose=P({h:640,rot:-rad(88),drop:505,t:-4,hd:-8,tw:0,x:0,n:[-200,330],f:[260,300],nl:[-250,0,10],fl:[240,0,-10]});v.fk=.35;v.y=TD;goreSet(v,.78);
   for(let i=0;i<5;i++)decals.push({x:v.x+(Math.random()-.5)*260,z:TZ+(Math.random()-.5)*200,dy:TD,r:0,R:60+Math.random()*90,c:'#7a0711',slow:1});
   k.fpose=P({h:575,t:-2,hd:4,tw:10,n:[170,90],f:[150,60]});k.fk=.15;CUT(v.x-80,-TD+300,1.1,{yaw:-.4,pitch:.55,fov:32,tz:TZ,free:1,dol:.0008})}
  if(T===TE+60)TR.G.visible=false;
@@ -231,4 +253,4 @@ function fTreno(T,k,v,f){propsInit();const M=METRO,TZ=M.TZ,TD=M.TD,ez=x=>{x=Math
  if(T===TU+34){k.y=0;k.zO=k.zc=0;k.yawO=null;sfx('thud');dust(k.x,4)}
  if(T===TU+50){say('ACCOPPALO',420)}
  if(T===TU+170){TR.G.visible=false;endWin(k)}}
-if(typeof FATF_EXTRA!=='undefined'){FATF_EXTRA.treno=fTreno;FAT_INFO.treno=['Metro Stesicoro','Capolinea'];OGGK.treno=['treno']}
+if(typeof FATF_EXTRA!=='undefined'){FATF_EXTRA.treno=fTreno;FAT_INFO.treno=['Metro Giovanni XXIII','Capolinea'];OGGK.treno=['treno','persone']}

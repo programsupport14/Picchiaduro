@@ -1098,7 +1098,9 @@ const redMats=c=>c.rig.mats||[c.rig.m];
 function redOn(c,u){for(const m of redMats(c)){if(!m.userData.c0){m.userData.c0=m.color.getHex();m.userData.e0=m.emissive?m.emissive.getHex():0}m.color.setHex(m.userData.c0).lerp(new THREE.Color(0xff1a0a),u);if(m.emissive)m.emissive.setHex(0xff1800)}c.glow=.34*u}
 function redOff(c){if(!c||!c.rig)return;for(const m of redMats(c))if(m.userData.c0!=null){m.color.setHex(m.userData.c0);if(m.emissive)m.emissive.setHex(m.userData.e0);delete m.userData.c0}c.glow=0}
 // rimette a posto un lottatore che un Accoppalo ha girato, colorato o alzato (chiamata a ogni nuovo round: niente lottatori rossi o piegati nelle partite dopo)
-function bodyReset(c){if(!c||!c.rig)return;if(XR.v&&XR.v.rig===c.rig)XR.v=null;xrayOff(c);redOff(c);c.glow=0;c.fy=0;c.flat=0;c.yawO=null;const G=c.rig.G;G.visible=true;G.rotation.order='XYZ';G.rotation.x=0;G.rotation.z=0}
+// sangue su tutto il corpo (shader dei lottatori, uGore 0..1)
+function goreSet(c,g){if(!c||!c.rig)return;for(const m of c.rig.mats||[]){const u=m.userData.u;if(u&&u.uGore)u.uGore.value=g}c.gore=g}
+function bodyReset(c){if(!c||!c.rig)return;if(c.gore)goreSet(c,0);if(XR.v&&XR.v.rig===c.rig)XR.v=null;xrayOff(c);redOff(c);c.glow=0;c.fy=0;c.flat=0;c.yawO=null;const G=c.rig.G;G.visible=true;G.rotation.order='XYZ';G.rotation.x=0;G.rotation.z=0}
 function mineEnd(){PROPS.land=0;const G=PROPS.mine;if(!G)return;G.visible=false;G.userData.L.intensity=0;if(PROPS.mv){const v=PROPS.mv;redOff(v);v.fy=0;v.yawO=null;v.rig.G.rotation.z=0;v.rig.G.rotation.order='XYZ';PROPS.mv=null}}
 function fMine(T,k,v,f){propsInit();mineInit();pose3D(k);pose3D(v);holdFrame();const G=PROPS.mine,L=G.userData.L,J=()=>Math.random()-.5;
  const STAND=P({h:600,t:-2,hd:4,tw:16,n:[45,240],f:[35,245],nl:[-300,0,0],fl:[240,0,0]});
