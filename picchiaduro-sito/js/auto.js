@@ -27,7 +27,9 @@ const SLA=[[13,P({h:525,t:20,x:10,tw:0,n:[330,-60],f:[300,-60],...LEG(-300,240)}
  [75,P({h:480,t:48,x:50,tw:0,n:[330,130],f:[300,140],...LEG(-390,240)}),eIn],[79,P({h:472,t:50,x:52,tw:0,n:[330,140],f:[300,150],...LEG(-390,240)}),eOut],[88,P({h:515,t:18,x:10,tw:0,n:[300,40],f:[260,60],...LEG(-320,220)})],[120,P({h:530,t:12,x:0,tw:0,...LEG(-330,240)})]];
 const RCH=134;// distanza tra il corpo della vittima e la superficie quando la faccia arriva a toccarla
 function slamFront(){return curArena==='sala'?PASS.S.carF:PASS.M.binF}
-function slamPose(c,o,t){const F=slamFront(),s=c.grabS||1,kz=eIO(Math.min(1,(t-13)/15));if(t===13||o.slz==null){o.slz=o.zc||0;c.slz=c.zc||0;o.sly=o.rig.G.rotation.y;c.sly=c.rig.G.rotation.y}
+// tempi della mossa (9 presa, 31 e 50 botte, 60 lascia) → tempi delle pose (13, 48, 75, 88)
+const SLT=[[0,0],[9,13],[31,48],[50,75],[60,88],[90,120]],slT=t=>{let i=0;while(i<SLT.length-2&&t>=SLT[i+1][0])i++;const A=SLT[i],B=SLT[i+1];return A[1]+(B[1]-A[1])*(t-A[0])/(B[0]-A[0])};
+function slamPose(c,o,t){t=slT(t);const F=slamFront(),s=c.grabS||1,kz=eIO(Math.min(1,(t-13)/15));if(o.slz==null){o.slz=o.zc||0;c.slz=c.zc||0;o.sly=o.rig.G.rotation.y;c.sly=c.rig.G.rotation.y}
  o.sl=c.sl=1;o.fpose=trk(SLV,t);c.fpose=trk(SLA,t);o.fk=c.fk=t<20?.35:1;o.rx=null;
  const vz=trn([[13,RCH+20],[34,RCH+6],[42,RCH+58],[48,RCH,eIn],[52,RCH-4],[58,RCH+6],[69,RCH+58],[75,RCH-2,eIn],[79,RCH-8],[88,RCH+4],[120,RCH+10]],t),az=trn([[13,RCH+70],[34,RCH+46],[42,RCH+96],[48,RCH+40,eIn],[60,RCH+48],[69,RCH+98],[75,RCH+38,eIn],[88,RCH+80],[120,RCH+110]],t);
  setZ(o,o.slz+(F+vz-o.slz)*kz);setZ(c,c.slz+(F+az-c.slz)*kz);
@@ -43,21 +45,21 @@ function slamPose(c,o,t){const F=slamFront(),s=c.grabS||1,kz=eIO(Math.min(1,(t-1
 // libera chi era preso: torna in guardia girandosi con naturalezza
 function slamFree(c){if(!c.sl)return;if(c.sl===1){c.sl=2;c.fpose=null;ikOff(c);c.slz=null}const T=c.f*YAW;if(c.yawX==null)c.yawX=c.rig.G.rotation.y;let d=T-c.yawX;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;c.yawX+=Math.sign(d)*Math.min(Math.abs(d),.035+Math.abs(d)*.13);setZ(c,(c.zc||0)*.87);if(Math.abs(d)<.03&&Math.abs(c.zc)<2){c.yawX=null;setZ(c,0);c.sl=0}}
 // ---- nausea: si stacca dal cassonetto, si gira, si piega e vomita due volte ----
-if(!MOVES.nausea)MOVES.nausea={keys:[[92,P({h:500,t:50,tw:0,...LEG(-230,210)}),.3]],stun:1,inv:1};
+if(!MOVES.nausea)MOVES.nausea={keys:[[76,P({h:500,t:50,tw:0,...LEG(-230,210)}),.3]],stun:1,inv:1};
 const NAV=[[0,SLV[10][1]],[7,P({h:520,t:36,hd:26,tw:0,n:[120,220],f:[140,160],nl:[-120,50,8],fl:[190,0,0]})],[14,P({h:522,t:26,hd:22,tw:0,n:[150,180],f:[150,130],nl:[-290,0,0],fl:[60,46,-6]})],[21,P({h:512,t:42,hd:14,tw:0,n:[170,190],f:[150,120],...LEG(-240,215)})],[27,P({h:528,t:30,hd:-18,tw:0,n:[170,170],f:[150,110],...LEG(-240,215)})],
  [31,P({h:476,t:72,hd:-14,tw:0,n:[190,230],f:[150,150],...LEG(-240,215)}),eOut],[38,P({h:484,t:66,hd:-4,tw:0,n:[190,230],f:[150,150],...LEG(-240,215)})],[41,P({h:474,t:73,hd:-12,tw:0,n:[190,230],f:[150,150],...LEG(-240,215)}),eOut],[49,P({h:494,t:58,hd:18,tw:0,n:[190,220],f:[150,140],...LEG(-240,215)})],[55,P({h:520,t:36,hd:-20,tw:0,n:[180,190],f:[150,120],...LEG(-240,215)})],
  [59,P({h:470,t:76,hd:-16,tw:0,n:[190,240],f:[150,160],...LEG(-240,215)}),eOut],[65,P({h:480,t:68,hd:-6,tw:0,n:[190,230],f:[150,150],...LEG(-240,215)})],[68,P({h:470,t:75,hd:-14,tw:0,n:[190,240],f:[150,150],...LEG(-240,215)}),eOut],[78,P({h:500,t:48,hd:22,tw:0,n:[200,150],f:[170,60],...LEG(-250,220)})],[92,P({h:530,t:20,hd:10,tw:10,n:[260,20],f:[220,-40],...LEG(-330,260)})]];
 function mouth(v){const h=bw(v,'head'),n=bw(v,'neck'),up=h.clone().sub(n).normalize(),f=fw(v);const fr=f.addScaledVector(up,-f.dot(up)).normalize();return{p:h.addScaledVector(up,8).addScaledVector(fr,27),d:fr}}
-function nauseaPose(c){const t=c.t;if(t<=1||c.slz==null){c.slz=c.zc||0;c.sly=c.yawX==null?c.rig.G.rotation.y:c.yawX}c.sl=1;c.fpose=trk(NAV,t);c.fk=1;c.rx=null;
+function nauseaPose(c){const t=Math.round(c.t*92/76);if(c.t<=1||c.slz==null){c.slz=c.zc||0;c.sly=c.yawX==null?c.rig.G.rotation.y:c.yawX}c.sl=1;c.fpose=trk(NAV,t);c.fk=1;c.rx=null;
  const e=eIO(Math.min(1,t/19));setZ(c,c.slz+(-55-c.slz)*e);let T=-c.f*1.32,d=T-c.sly;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;c.yawX=c.sly+d*e;
  const w=trn([[12,0],[22,1],[76,1],[84,0]],t);// una mano sul ginocchio, l'altra sullo stomaco; alla fine si pulisce la bocca
  ikSet(c,c.f>0?'R':'L',w,()=>bw(c,c.f>0?'sR':'sL').add(new THREE.Vector3(0,26,0)).addScaledVector(fw(c),14),new THREE.Vector3(0,-.4,1));
  const wp=trn([[78,0],[83,1],[87,1],[92,0]],t);ikSet(c,c.f>0?'L':'R',Math.max(w,wp),()=>{if(wp>.02&&t>70)return mouth(c).p.addScaledVector(fw(c),8);const h=bw(c,'hips'),n=bw(c,'neck');return h.lerp(n,.42).addScaledVector(fw(c),24)},new THREE.Vector3(0,-.6,.8));
- if(t===27||t===55)sfx('rutto');if(t===31||t===59)sfx('squish');
+ if(c.t===22||c.t===45)sfx('rutto');if(c.t===26||c.t===49)sfx('squish');
  const flow=t>=29&&t<=49?1-.5*Math.max(0,t-43)/6:t>=57&&t<=76?1.3-.8*Math.max(0,t-69)/7:t>49&&t<55||t>76&&t<81?.12:0;if(flow&&BT){const M=mouth(c),n=flow<.2?(tick%4?0:1):Math.round(9*flow),pul=.82+.18*Math.sin(t*1.7);for(let i=0;i<n;i++){const k=Math.random(),J=()=>Math.random()-.5,sp=flow<.2?.6:(4+Math.random()*2.6)*pul,vx=M.d.x*sp+J()*1.25,vy=M.d.y*sp*.6-.6-Math.random()*1.3,vz=M.d.z*sp+J()*1.25,q=Math.random(),R=k<.12?1.8+Math.random()*1.2:.7+k*1.1;BT.goo.add({x:M.p.x+J()*9+vx*q,y:M.p.y+J()*7+vy*q,z:M.p.z+J()*10+vz*q,vx,vy,vz,sx:R*(.8+Math.random()*.4),sy:R*(.8+Math.random()*.5),sz:R*(.8+Math.random()*.4),c:[0x655827,0x6e602e,0x5c5023,0x756634,0x6a5426,0x58461f][(Math.random()*6)|0],big:i<4,h:1,l:120});if(flow>.3)for(let i=0;i<10;i++){const q=Math.random(),J=()=>Math.random()-.5,sp=(4+Math.random()*2.4)*pul,vx=M.d.x*sp+J()*.8,vy=M.d.y*sp*.6-.6-Math.random()*1.1,vz=M.d.z*sp+J()*.8,R=(5+Math.random()*6)*(.75+.25*flow);BT.flow.add({x:M.p.x+J()*5+vx*q,y:M.p.y+J()*4+vy*q,z:M.p.z+J()*6+vz*q,vx,vy,vz,sx:R,sy:R*1.5,sz:1,c:[0x5a4e22,0x665927,0x4f431c,0x6e5f2e,0x5d4a20][(Math.random()*5)|0],h:3,l:90})}}}}
 // ---- ogni passo di gioco ----
 function slamStep(){if(!p1||!p2)return;if(state==='fatality')return;const X=typeof passBoxX==='function'?passBoxX():null;
- for(const c of[p1,p2]){const o=c===p1?p2:p1;if(X!=null&&c.m==='sbatti'&&c.grab&&o.m==='sbattuto'&&c.t>=13)slamPose(c,o,c.t);else if(X!=null&&c.m==='sbattuto'&&o.m==='sbatti'&&o.grab){}else if(X!=null&&c.m==='nausea')nauseaPose(c);else slamFree(c)}
+ for(const c of[p1,p2]){const o=c===p1?p2:p1;if(X!=null&&c.m==='sbatti'&&c.grab&&o.m==='sbattuto'&&c.t>=MOVES.sbatti.grabAt)slamPose(c,o,c.t);else if(X!=null&&c.m==='sbattuto'&&o.m==='sbatti'&&o.grab){}else if(X!=null&&c.m==='nausea')nauseaPose(c);else slamFree(c)}
  if(curArena==='sala'&&PASS.zone&&CAR.g)carSmoke()}
 function slamReset(keep){ikOff();for(const c of[typeof p1!=='undefined'?p1:null,typeof p2!=='undefined'?p2:null])if(c){c.yawX=null;c.twX=0;c.sl=0;c.fpose=null;c.pitchO=0}PASS.M.hitT=-999;PASS.M.push=0;if(CAR.g){if(!keep)carRepair();else{CAR.open=0;carPlace();CAR.alarm=0}}}
 // botta: danni alla macchina, cassonetto che arretra, schizzi e detriti

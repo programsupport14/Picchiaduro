@@ -27,7 +27,7 @@ function salaMove(c,o,M){const S=INTER.sala,dr=o.x>=c.x?1:-1;
   if(c.grab&&o.m==='sbattuto'){// la vittima va davanti alla macchina, chi la tiene le sta di fianco
    const BX=boxX(),ZN=typeof PASS!=='undefined'&&PASS.zone?1:0;o.x+=(BX+(ZN?c.grabS*92:0)-o.x)*.12;c.x+=(BX+c.grabS*(ZN?212:135)-c.x)*.12;c.f=c.grabS>0?-1:1;
    const k=M.slams.indexOf(c.t);if(k>=0){S.box.t=tick;S.box.score=650+(tick*37)%300+k*120;if(typeof PASS!=='undefined'&&PASS.zone){if(!o.ko&&!o.gone){o.hp=Math.max(0,o.hp-(k?10:8));sfx('hitH');if(o.hp<=0)endRound(c,o)}}else hitRaw(o,c,k?10:8,[BX,GROUND-330]);sfx('colpone');if(typeof slamHook==='function')slamHook(c,o,k,BX);if(curArena==='metro')sfx('vetro');camKick={t:14,x:BX,a:.06}}
-   if(c.t===M.release||o.ko){c.grab=0;o.grab=0;if(!o.ko){const bin=curArena==='mercato'&&typeof PASS!=='undefined'&&PASS.zone;start(o,bin?'nausea':'stordito');o.vx=-c.grabS*(bin?7:3)}}}
+   if(c.t===M.release||o.ko){c.grab=0;o.grab=0;if(!o.ko){const bin=curArena==='mercato'&&typeof PASS!=='undefined'&&PASS.zone;start(o,bin?'nausea':'stordito');o.vx=-c.grabS*(bin?7:3);if(bin){o.safe=tick+106;c.vx=c.grabS*9}}}}
   else if(c.grab){c.grab=0;o.grab=0}}
  if(M.sala==='bil'){if(c.t===1)S.bil.rt=tick+720;const k=M.balls.indexOf(c.t);if(k>=0){S.proj.push({k:'ball',dir:1,x:c.x+dr*90,y:GROUND-400,vx:dr*21,vy:0,o:c===p1?0:1,col:k,b:0,l:200,h:{dmg:6,kb:k===2?8:3,hs:14,bs:6,proj:1,launch:k===2?9:0}});sfx('swing')}}
  if(M.sala==='dart'&&c.t===M.dartAt){S.dart.rt=tick+300;const x0=c.x+dr*80,y0=GROUND-450,tx=o.x,ty=GROUND-(o.crouch?300:438)+o.y,n=Math.max(8,Math.abs(tx-x0)/17),g=.1,vy=(ty-y0-.5*g*n*n)/n;S.proj.push({k:'dart',x:x0,y:y0,vx:dr*17,vy,o:c===p1?0:1,l:160,g});sfx('swing')}}
