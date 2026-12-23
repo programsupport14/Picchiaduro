@@ -181,7 +181,8 @@ function passPick(c){const S=INTER.sala,o=c===p1?p2:p1,X=passBoxX();if(X==null)r
 // una volta per passo di gioco: pezzi in volo, liquidi, prese (auto.js)
 function passStep(){if(BT){const zl=PASS.zone||curArena==='sala'?()=>0:x=>-passFloor(PMX(x));for(const k in BT)BT[k].step(zl)}if(typeof slamStep==='function')slamStep()}
 function passDraw(){if(BT)for(const k in BT)BT[k].draw();for(const p of POOLS)if(p.on){p.r+=(p.R-p.r)*.12;p.m.scale.set(p.r,p.r*.8,1)}if(typeof slamDraw==='function')slamDraw();
- const w=state==='fight'?sfondaWho():null;if(state!=='passaggio')sfondaUI(w?'sfonda':null,w)}// l'Accoppalo della Seicento è segreto: nessuna scritta
+ const w=state==='fight'?sfondaWho():null;if(state!=='passaggio')sfondaUI(w&&!(w===p2&&(mode==='cpu'||mode==='train'))?'sfonda':null,w)}// solo dal lato di chi può farla (P1 a sinistra, P2 a destra); per la CPU non compare.
+// l'Accoppalo della Seicento è segreto: nessuna scritta
 // ---------- scritta da picchiaduro: lamiera squarciata, lettere incise, tasti disegnati. Elemento a parte: si anima senza ridisegnare la grafica di gioco ----------
 const SFU={k:null,el:null,cv:{}};
 const SFIMG=new Image();SFIMG.src='img/sfonda.webp';SFIMG.onload=()=>{SFU.cv={}};// disegno fornito da Lorenzo; sotto si aggiungono i tasti
@@ -192,6 +193,6 @@ function sfondaArt(pad){const id=pad?1:0;if(SFU.cv[id])return SFU.cv[id];const c
  const sq=(x,y)=>{b.fillStyle='#050303';b.beginPath();b.arc(x,y+2,36,0,7);b.fill();const g2=b.createRadialGradient(x-8,y-10,3,x,y,32);g2.addColorStop(0,'#4d4a4c');g2.addColorStop(1,'#171516');b.fillStyle=g2;b.beginPath();b.arc(x,y,30,0,7);b.fill();b.strokeStyle='#ff86c8';b.lineWidth=5;b.strokeRect(x-12,y-12,24,24)};
  const kn=a=>{try{return keyName((CFG.k[a]||[])[0])}catch(e){return'?'}},y=522;if(pad){cap(438,y,84,'R1');b.fillStyle='#ffd85c';b.font='900 40px system-ui,Arial';b.textAlign='center';b.fillText('+',506,y+2);sq(566,y)}else{const A=kn('block'),B=kn('jab'),wa=Math.max(64,A.length*21+36),wb=Math.max(64,B.length*21+36);cap(500-22-wa/2,y,wa,A);b.fillStyle='#ffd85c';b.font='900 40px system-ui,Arial';b.textAlign='center';b.fillText('+',500,y+2);cap(500+22+wb/2,y,wb,B)}
  if(SFIMG.naturalWidth)SFU.cv[id]=c;return c}
-function sfondaUI(kind,c){if(kind===SFU.k)return;const w=document.getElementById('wrap');if(!w)return;if(!SFU.el){const e=document.createElement('div');e.id='sfonda';e.setAttribute('aria-hidden','true');e.append(document.createElement('canvas'));w.append(e);SFU.el=e;}
- const e=SFU.el,old=SFU.k;SFU.k=kind;if(kind==='via'){e.className=old?'via':'';return}if(!kind){e.className=old&&old!=='via'?'giu':'';return}
- const pad=pads().length>0||matchMedia('(pointer:coarse)').matches,art=sfondaArt(pad),cv2=e.firstChild;cv2.width=art.width;cv2.height=art.height;cv2.getContext('2d').drawImage(art,0,0);e.className='';void e.offsetWidth;e.className='su';sfx('titolo2')}
+function sfondaUI(kind,c){const sd=c?(c===p2?'dx':'sx'):SFU.sd||'sx';if(kind===SFU.k&&(!kind||sd===SFU.sd||kind==='via'))return;const w=document.getElementById('wrap');if(!w)return;if(!SFU.el){const e=document.createElement('div');e.id='sfonda';e.setAttribute('aria-hidden','true');e.append(document.createElement('canvas'));w.append(e);SFU.el=e;}
+ const e=SFU.el,old=SFU.k;SFU.k=kind;SFU.sd=sd;if(kind==='via'){e.className=old?sd+' via':sd;return}if(!kind){e.className=old&&old!=='via'?sd+' giu':sd;return}
+ const ps=pads(),pad=matchMedia('(pointer:coarse)').matches||(mode==='2p'?sd==='dx'||!!padOf(ps,PADS[0]):ps.length>0),art=sfondaArt(pad),cv2=e.firstChild;cv2.width=art.width;cv2.height=art.height;cv2.getContext('2d').drawImage(art,0,0);e.className=sd;void e.offsetWidth;e.className=sd+' su';sfx('titolo2')}
