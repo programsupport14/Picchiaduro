@@ -7,11 +7,11 @@
 //  - bersaglio delle freccette: lanci una freccetta in testa all'avversario, che resta conficcata fino alla fine dell'incontro.
 // La logica (chi può usare cosa, posizioni, danni, proiettili) è deterministica e va bene online; il resto è solo grafica.
 // posizione della macchina su cui si sbatte la testa: in metro è il distributore di bibite
-const boxX=()=>curArena==='metro'&&typeof METRO!=='undefined'?METRO.VX:curArena==='mercato'&&typeof MERC!=='undefined'?MERC.BX:SALA.BOXX;
+const boxX=()=>typeof PASS!=='undefined'&&PASS.zone&&passBoxX()!=null?passBoxX():curArena==='metro'&&typeof METRO!=='undefined'?METRO.VX:curArena==='mercato'&&typeof MERC!=='undefined'?MERC.BX:SALA.BOXX;
 const SALA={FW:2400,FY:-150,BW:110,MQ:900,CABX:330,BOXX:640,BILX:1030,DARTX:1460,Z:-315,G:null,cab:null,box:null,balls:[],hand:[],darts:[],score:null,screens:[],ev:[]};
 function salaReset(){INTER.sala={cab:{st:0,a:0,v:0,d:1,by:0,land:0},box:{t:-9999,score:0,by:0,rt:0},bil:{rt:0},dart:{rt:0},proj:[]};if(typeof p1!=='undefined'&&p1)p1.grab=0;if(typeof p2!=='undefined'&&p2)p2.grab=0}
 salaReset();
-function salaPick(c){const S=INTER.sala,o=c===p1?p2:p1;
+function salaPick(c){if(typeof PASS!=='undefined'&&PASS.zone)return passPick(c);const S=INTER.sala,o=c===p1?p2:p1;
  if(S.cab.st===0&&Math.abs(c.x-SALA.CABX)<130){c.cabD=o.x>=SALA.CABX?1:-1;return'spinta'}
  if(tick>=S.box.rt&&Math.abs(c.x-SALA.BOXX)<130&&Math.abs(o.x-c.x)<330&&o.y===0&&!o.ko&&!invul(o)&&!(o.m&&MOVES[o.m]&&MOVES[o.m].stun&&o.m!=='hurt'))return'sbatti';
  if(tick>=S.bil.rt&&Math.abs(c.x-SALA.BILX)<160)return'biliardo';
@@ -26,8 +26,8 @@ function salaMove(c,o,M){const S=INTER.sala,dr=o.x>=c.x?1:-1;
    else if(Math.abs(o.x-c.x)<330&&o.y===0&&!o.ko&&!o.gone&&!invul(o)){start(o,'sbattuto');o.vx=0;c.grab=1;o.grab=1;c.grabS=c.x<=o.x?-1:1;S.box.by=c===p1?0:1;sfx('stoffa1')}}
   if(c.grab&&o.m==='sbattuto'){// la vittima va davanti alla macchina, chi la tiene le sta di fianco
    const BX=boxX();o.x+=(BX-o.x)*.12;c.x+=(BX+c.grabS*135-c.x)*.12;c.f=c.grabS>0?-1:1;
-   const k=M.slams.indexOf(c.t);if(k>=0){S.box.t=tick;S.box.score=650+(tick*37)%300+k*120;hitRaw(o,c,k?10:8,[BX,GROUND-330]);sfx('colpone');if(curArena==='metro')sfx('vetro');camKick={t:14,x:BX,a:.06}}
-   if(c.t===M.release||o.ko){c.grab=0;o.grab=0;if(!o.ko){start(o,'stordito');o.vx=-c.grabS*3}}}
+   const k=M.slams.indexOf(c.t);if(k>=0){S.box.t=tick;S.box.score=650+(tick*37)%300+k*120;hitRaw(o,c,k?10:8,[BX,GROUND-330]);sfx('colpone');if(typeof slamHook==='function')slamHook(c,o,k,BX);if(curArena==='metro')sfx('vetro');camKick={t:14,x:BX,a:.06}}
+   if(c.t===M.release||o.ko){c.grab=0;o.grab=0;if(!o.ko){start(o,'stordito');o.vx=-c.grabS*3;if(typeof slamRelease==='function')slamRelease(c,o)}}}
   else if(c.grab){c.grab=0;o.grab=0}}
  if(M.sala==='bil'){if(c.t===1)S.bil.rt=tick+720;const k=M.balls.indexOf(c.t);if(k>=0){S.proj.push({k:'ball',dir:1,x:c.x+dr*90,y:GROUND-400,vx:dr*21,vy:0,o:c===p1?0:1,col:k,b:0,l:200,h:{dmg:6,kb:k===2?8:3,hs:14,bs:6,proj:1,launch:k===2?9:0}});sfx('swing')}}
  if(M.sala==='dart'&&c.t===M.dartAt){S.dart.rt=tick+300;const x0=c.x+dr*80,y0=GROUND-450,tx=o.x,ty=GROUND-(o.crouch?300:438)+o.y,n=Math.max(8,Math.abs(tx-x0)/17),g=.1,vy=(ty-y0-.5*g*n*n)/n;S.proj.push({k:'dart',x:x0,y:y0,vx:dr*17,vy,o:c===p1?0:1,l:160,g});sfx('swing')}}
@@ -51,11 +51,11 @@ function salaStep(){const S=INTER.sala,C=S.cab;
  // presa interrotta (chi tiene viene colpito, fine round...): si libera tutto
  for(const c of[p1,p2]){const o=c===p1?p2:p1;if(c.grab&&c.m!=='sbatti'&&c.m!=='sbattuto'){c.grab=0;if(o.m==='sbattuto'&&!o.ko)start(o,'stordito');o.grab=0}}
  // grafica: chi sbatte e chi è sbattuto si girano verso la macchina e le vanno davanti; chi prende le palle si gira verso il tavolo
- for(const c of[p1,p2]){if(c.m==='sbattuto'){c.zO=-95;c.yawO=Math.PI;c.salaPose=1}else if(c.m==='sbatti'&&c.grab){c.zO=-55;c.yawO=Math.PI+(c.grabS||1)*.9;c.salaPose=1}
+ for(const c of[p1,p2]){if(c.m==='sbattuto'){c.zO=-95+(typeof slamDZ==='function'?slamDZ():0);c.yawO=Math.PI;c.salaPose=1}else if(c.m==='sbatti'&&c.grab){c.zO=-55+(typeof slamDZ==='function'?slamDZ():0);c.yawO=Math.PI+(c.grabS||1)*.9;c.salaPose=1}
   else if(c.m==='biliardo'&&c.t<34){c.zO=-120;c.yawO=Math.PI-(c.f||1)*.6;c.salaPose=1}else if(c.salaPose){c.zO=0;c.yawO=null;c.salaPose=0}}}
 // ---------- costruzione ----------
 async function buildSala(){const G=new THREE.Group(),Z=SALA.Z;
- const [stage,cab,box,bil,board,dart]=await Promise.all(['sala_stage','cabinato','boxe','biliardo','bersaglio','freccetta'].map(loadOgg)),[fondo,moq]=await Promise.all([new THREE.TextureLoader().loadAsync('arene/sala_fondo.jpg').then(t=>{t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t}).catch(()=>null),new THREE.TextureLoader().loadAsync('arene/sala_moquette.jpg').then(t=>{t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t}).catch(()=>null)]);
+ const [stage,cab,box,bil,board,dart,auto]=await Promise.all(['sala_stage','cabinato','boxe','biliardo','bersaglio','freccetta','auto'].map(loadOgg)),[street,swT,asT,fondo,moq]=await Promise.all([new THREE.TextureLoader().loadAsync('arene/strada_fondo.jpg').then(t=>{t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t}).catch(()=>null),new THREE.TextureLoader().loadAsync('arene/strada_marciapiede.jpg').then(t=>{t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t}).catch(()=>null),new THREE.TextureLoader().loadAsync('arene/strada_asfalto.jpg').then(t=>{t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t}).catch(()=>null),new THREE.TextureLoader().loadAsync('arene/sala_fondo.jpg').then(t=>{t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t}).catch(()=>null),new THREE.TextureLoader().loadAsync('arene/sala_moquette.jpg').then(t=>{t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t}).catch(()=>null)]);
  // pavimento: moquette da sala giochi
  const rnd=(a=>()=>(a=(a*16807)%2147483647)/2147483647)(909);
  const carT=canvasTex(1024,1024,b=>{b.fillStyle='#120c2a';b.fillRect(0,0,1024,1024);const C=['#ff3fb4','#33e1ff','#ffe14a','#7cff6a','#a065ff'];
@@ -66,8 +66,11 @@ async function buildSala(){const G=new THREE.Group(),Z=SALA.Z;
  // la stanza: il modello fornito, largo 2600, spinto indietro perché cabinati e sgabelli stiano dietro ai lottatori
  if(stage){const s=stage.clone(),bb=new THREE.Box3().setFromObject(s),sz=bb.getSize(new THREE.Vector3()),k=2600/sz.x;s.scale.setScalar(k);s.position.set(900-(bb.min.x+sz.x/2)*k,-bb.min.y*k,-(bb.min.z+sz.z/2)*k+Z);s.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=true}});G.add(s);
   // con l'immagine di fondo tolgo dalla stanza la parete in fondo e il soffitto: restano le pareti laterali e i cabinati
-  if(fondo&&typeof bakeKeep==='function'){s.updateMatrixWorld(true);const b2=new THREE.Box3().setFromObject(s),k=bakeKeep(s,(x,y,z)=>{const w=new THREE.Vector3(x,y,z).applyMatrix4(s.matrixWorld);return w.z>b2.min.z+SALA.BW&&w.y<b2.max.y-40});k.applyMatrix4(s.matrixWorld);G.remove(s);k.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=true}});G.add(k);SALA.room=b2}}
+  if(fondo&&typeof bakeKeep==='function'){s.updateMatrixWorld(true);const b2=new THREE.Box3().setFromObject(s),k=bakeKeep(s,(x,y,z)=>{const w=new THREE.Vector3(x,y,z).applyMatrix4(s.matrixWorld);return w.z>b2.min.z+SALA.BW&&w.y<b2.max.y-40&&w.x<b2.max.x-140});k.applyMatrix4(s.matrixWorld);G.remove(s);k.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=true}});G.add(k);SALA.room=b2}}
  if(fondo){const b2=SALA.room,FW=SALA.FW,FH=FW*807/1920,z=b2?b2.min.z+SALA.BW-4:-600,m=new THREE.Mesh(new THREE.PlaneGeometry(FW,FH),new THREE.MeshBasicMaterial({map:fondo,toneMapped:false,fog:false}));m.position.set(900,FH/2-4+SALA.FY,z);G.add(m);SALA.fondo=m}
+ // la moquette finisce alla vetrina; fuori c'è la strada con la Seicento (passaggi.js)
+ if(SALA.room){const x0=-1200,x1=SALA.room.max.x-140;fl.geometry=new THREE.PlaneGeometry(x1-x0,2400);fl.position.x=(x0+x1)/2;if(moq)moq.repeat.set((x1-x0)/2600,2400/SALA.MQ)}
+ if(typeof buildPassSala==='function')buildPassSala(G,SALA.room,street,swT,asT,auto);
  const fit=(s,h)=>{const m=s.clone(),bb=new THREE.Box3().setFromObject(m),sz=bb.getSize(new THREE.Vector3()),k=h/sz.y;m.scale.setScalar(k);m.position.set(-(bb.min.x+sz.x/2)*k,-bb.min.y*k,-(bb.min.z+sz.z/2)*k);const W=new THREE.Group();W.add(m);W.userData={w:sz.x*k,d:sz.z*k,h};return W};
  // schermi animati dei cabinati della stanza (misurati sul modello: inclinati all'indietro di circa 25°)
  const scr=(x,y,z,w,h,rx,kind)=>{const cv=document.createElement('canvas');cv.width=160;cv.height=120;const tx=new THREE.CanvasTexture(cv);tx.colorSpace=THREE.SRGBColorSpace;tx.minFilter=THREE.LinearFilter;

@@ -63,7 +63,7 @@ function buildPozzo(){const G=new THREE.Group(),rnd=(a=>()=>(a=(a*16807)%2147483
  G.visible=false;scene.add(G);ARENAS.pozzo=G;}
 // ---------- grafica delle mosse nuove: vale in tutte le arene ----------
 const _rA=new THREE.Vector3(),_rB=new THREE.Vector3(),_rD=new THREE.Vector3(),_rU=new THREE.Vector3(0,1,0);
-function extraDraw(){if(!p1||!p2)return;if(typeof salaDraw==='function')salaDraw();if(typeof metroDraw==='function')metroDraw();if(typeof mercDraw==='function')mercDraw();
+function extraDraw(){if(!p1||!p2)return;if(typeof salaDraw==='function')salaDraw();if(typeof metroDraw==='function')metroDraw();if(typeof mercDraw==='function')mercDraw();if(typeof passDraw==='function')passDraw();
  if(POZ&&curArena==='pozzo'){const t=performance.now()*.001;
   const grab=[p1,p2].find(c=>c.m==='lanterna'&&!c.fired);POZ.posts.forEach((q,i)=>{const on=INTER.lant[i]<=tick&&!(grab&&(grab.lantI|0)===i);q.L.visible=on;const fk=.8+.2*Math.sin(t*13+i*3)+.1*Math.sin(t*31+i);q.lt.intensity=on?.8*fk:0;q.L.userData.fl.scale.set(48*fk,90*(.9+.1*fk),1)});
   const s=shots.find(x=>x.lant);POZ.fly.visible=!!s||!!grab;if(s){POZ.fly.position.set(s.x,GROUND-s.y,40);POZ.fly.rotation.z=-s.a*.6;POZ.flyL.intensity=3}else if(grab&&grab.rig&&grab.rig.B){const hb=grab.rig.B[grab.f>0?'wL':'wR']||grab.rig.B[grab.f>0?'lL':'lR'];if(hb){hb.getWorldPosition(_rA);POZ.fly.position.copy(_rA);POZ.fly.position.y-=40;POZ.fly.rotation.z=0}POZ.flyL.intensity=2}else POZ.flyL.intensity=0;
