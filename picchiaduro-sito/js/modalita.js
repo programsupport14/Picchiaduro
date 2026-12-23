@@ -25,7 +25,7 @@ function regStep(){if(!p1||!p2||REG.cur==='normale'||REG.cur==='teste')return;co
   if(state==='fight'&&tick%38===0){for(const c of C)if(c.hp>1)c.hp--;if(tick%76===0)sfx('battito')}}
  else if(REG.b){const b=REG.b;if(state==='fight'){
    if(b.w>0){if(--b.w===0){b.t=BOMT[Math.min(b.n,BOMT.length-1)]*60;b.n++;b.pt=tick;b.from=-1;sfx('manette')}}
-   else{const c=C[b.h],o=C[1-b.h];if(lost[1-b.h]>0&&tick-b.last>14&&!o.ko&&o.hp>0){b.from=b.h;b.h=1-b.h;b.last=b.pt=tick;b.t=Math.max(b.t,75);sfx('manette')}
+   else{const c=C[b.h],o=C[1-b.h];if(lost[1-b.h]>0&&tick-b.last>14&&!o.ko&&o.hp>0){b.from=b.h;b.h=1-b.h;b.last=b.pt=tick;b.t=Math.max(b.t,o.m==='stagger'?130:75);sfx('manette')}
     else{b.t--;const s=b.t/60,ev=s>5?60:s>2.5?30:s>1?15:7;if(b.t>0&&b.t%ev===0)sfx('click');
      if(b.t<=0){const m=c.m&&MOVES[c.m];if(c.gone||c.vanish||c.y<-10&&c.m!=='lancio'&&c.y<-260||m&&(m.sala||c.m==='sbattuto'))b.t=1;else regBoom(c,o)}}}}}
  REG.hp=[p1.hp,p2.hp]}

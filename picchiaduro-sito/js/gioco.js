@@ -37,7 +37,7 @@ const MOVES={
  hurt:{keys:[[13,POSE.hit,.6]],stun:1},
  // calcio spartano (R2 + Cerchio): lento, rompe la parata (unblock) e manda l'avversario all'indietro barcollando (stagger)
  spartan:{name:'Calcio spartano',keys:[[10,P({h:640,t:-8,x:12,nl:[100,310,-22],fl:[130,0,0],n:[240,-40],f:[140,-50]}),.5],[8,P({h:640,t:-20,x:-10,hd:10,nl:[560,330,-40],fl:[105,0,0],n:[170,20],f:[240,-90]}),.72],[6,P({h:640,t:-20,x:-10,hd:10,nl:[560,330,-40],fl:[105,0,0],n:[170,20],f:[240,-90]}),.72],[24,POSE.guard,.27]],hit:{from:18,to:23,pt:'nA',dmg:12,kb:6,hs:20,bs:6,unblock:1,gb:1,box:[40,235,170,380]},lunge:[6,18,4.2]},
- stagger:{keys:[[46,POSE.hit,.3]],stun:1,adv:[0,-1,-2,-3,-4,-5,-6,-6.5,-7,-7,-7,-6.8,-6.5,-6.2,-5.8,-5.4,-5,-4.6,-4.2,-3.8,-3.4,-3,-2.6,-2.2,-1.9,-1.6,-1.3,-1,-.8,-.6,-.4,-.3,-.2,-.1]},
+ stagger:{keys:[[46,POSE.hit,.3]],stun:1,adv:[0,-19.0,-17.7,-16.5,-15.3,-14.1,-12.9,-11.7,-10.6,-9.5,-8.5,-7.5,-6.5,-5.5,-4.6,-3.7,-2.9,-2.2,-1.5,-0.8,-0.3]},
  ko:{keys:[[16,POSE.ko1,.22],[999,POSE.ko2,.13]],stun:1,ko:1}
 };
 // lo spostamento in avanti di ruota e raffica, ricampionato sulla nuova durata (stessa distanza totale)
@@ -62,7 +62,12 @@ const MOVES={
  freccetta:{name:'Freccetta',keys:[[12,P({h:530,t:6,x:-10,tw:-30,n:[60,180],f:[120,40]}),.3],[16,P({h:540,t:-6,x:-20,tw:-60,n:[150,-300],f:[150,20]}),.3],[5,P({h:540,t:14,x:30,tw:60,n:[470,-190],f:[140,30],nl:[-400,0,0],fl:[300,0,0]}),.6],[18,POSE.guard,.22]],sala:'dart',dartAt:31},
  stordito:{keys:[[48,P({h:560,t:-6,hd:-16,x:-20,n:[120,200],f:[60,220]}),.15]],stun:1}
  })}
-const invul=c=>!!(c.vanish||(c.safe>tick&&(!c.m||c.m==='hurt'))||(c.m&&MOVES[c.m]&&MOVES[c.m].inv));
+// SCHIVATE: per i primi 8 tick lo scatto indietro non si può colpire; lo scatto in avanti contro un calcio che rompe la parata passa di lato all'avversario e finisce alle sue spalle.
+const schiva=c=>c.dash>4||c.cross>0||c.crossS>0;
+// distanza e tempi: scatto indietro 15 tick (circa 165), attraversamento 13 tick
+function crossTry(c,o){const M=o.m&&MOVES[o.m],H=M&&M.hit;if(!H||!H.unblock||o.t>H.to||o.y<0||Math.abs(o.x-c.x)>360)return false;const d=o.x>=c.x?1:-1,X=o.x+d*190;if(X<100||X>AW-100)return false;c.cross=13;c.crossV=(X-c.x)/13;c.crossS=17;c.crossY=c.f*YAW;sfx('swing');return true}
+const crossOk=(c,o)=>{const M=o.m&&MOVES[o.m];return!!(M&&M.hit&&M.hit.unblock&&o.t<=M.hit.to)};
+const invul=c=>!!(schiva(c)||c.vanish||(c.safe>tick&&(!c.m||c.m==='hurt'))||(c.m&&MOVES[c.m]&&MOVES[c.m].inv));
 const clone=p=>JSON.parse(JSON.stringify(p));
 // ---------- collisioni: hitbox del colpo (per i fotogrammi attivi) e hurtbox di testa, busto e gambe. Solo dallo stato logico (posizione, posa 2D): deterministiche per l'online.
 // Coordinate: x nel mondo, y = altezza sopra il suolo. Zona: 0 testa, 1 busto, 2 gambe.
@@ -111,9 +116,9 @@ let RALPHA=1;
 function snapTake(R,S){S=S||{q:[],hp:new THREE.Vector3(),g:new THREE.Vector3(),s:new THREE.Vector3(),ry:0};const b=R.bones;for(let i=0;i<b.length;i++)(S.q[i]||(S.q[i]=new THREE.Quaternion())).copy(b[i].quaternion);S.hp.copy(R.B.hips.position);S.g.copy(R.G.position);S.s.copy(R.G.scale);S.ry=R.G.rotation.y;return S}
 function snapPut(R,S){const b=R.bones;for(let i=0;i<b.length;i++)b[i].quaternion.copy(S.q[i]);R.B.hips.position.copy(S.hp);R.G.position.copy(S.g);R.G.scale.copy(S.s);R.G.rotation.y=S.ry}
 function snapMix(R,A,B,a){const b=R.bones;for(let i=0;i<b.length;i++)b[i].quaternion.copy(A.q[i]).slerp(B.q[i],a);R.B.hips.position.copy(A.hp).lerp(B.hp,a);R.G.position.copy(A.g).lerp(B.g,a);R.G.scale.copy(A.s).lerp(B.s,a);R.G.rotation.y=A.ry+(B.ry-A.ry)*a}
-function poseI(c){const R=c.rig;if(RALPHA>=1||state==='fatality'||c.fpose||c.gone||!R.bones||!R.B||!R.B.hips){if(c.sn&&c.sn.t===tick&&c.sn.rig===R)snapPut(R,c.sn.b);pose3D(c);if(state!=='fatality'&&!c.fpose&&!c.gone){popFix(c);colpoFix(c)}if(c.sn&&c.sn.rig===R&&c.sn.t!==tick){const t=c.sn.a;c.sn.a=c.sn.b;c.sn.b=t}if(R.bones&&R.B&&R.B.hips){if(!c.sn||c.sn.rig!==R)c.sn={rig:R,a:snapTake(R),b:snapTake(R)};else snapTake(R,c.sn.b);c.sn.t=tick}return}
+function poseI(c){const R=c.rig;if(RALPHA>=1||state==='fatality'||c.fpose||c.gone||!R.bones||!R.B||!R.B.hips){if(c.sn&&c.sn.t===tick&&c.sn.rig===R)snapPut(R,c.sn.b);pose3D(c);if(state!=='fatality'&&!c.fpose&&!c.gone){popFix(c);colpoFix(c);piedeFix(c)}if(c.sn&&c.sn.rig===R&&c.sn.t!==tick){const t=c.sn.a;c.sn.a=c.sn.b;c.sn.b=t}if(R.bones&&R.B&&R.B.hips){if(!c.sn||c.sn.rig!==R)c.sn={rig:R,a:snapTake(R),b:snapTake(R)};else snapTake(R,c.sn.b);c.sn.t=tick}return}
  if(!c.sn||c.sn.rig!==R){pose3D(c);c.sn={rig:R,t:tick,a:snapTake(R),b:snapTake(R)};return}
- if(c.sn.t!==tick){snapPut(R,c.sn.b);const t=c.sn.a;c.sn.a=c.sn.b;c.sn.b=t;pose3D(c);popFix(c);colpoFix(c);snapTake(R,c.sn.b);c.sn.t=tick}
+ if(c.sn.t!==tick){snapPut(R,c.sn.b);const t=c.sn.a;c.sn.a=c.sn.b;c.sn.b=t;pose3D(c);popFix(c);colpoFix(c);piedeFix(c);snapTake(R,c.sn.b);c.sn.t=tick}
  snapMix(R,c.sn.a,c.sn.b,RALPHA);R.G.updateMatrixWorld(true)}
 function worldPt(c,q){const p=c.p;const r=rot(q,p.rot);return[c.x+c.f*S*(p.x+r[0]),GROUND+c.y+S*(-p.h+p.drop+r[1])]}
 const mk=(x,f,rig,name)=>({x,y:0,vx:0,vy:0,f,rig,name,hp:100,st:100,stw:0,tired:0,show:100,p:clone(POSE.guard),m:null,t:0,hitDone:false,block:false,flash:0,walk:0,w:0,noHead:false,headOn:false,fpose:null,fk:.3,crouch:false,ko:false,gone:false,cd:0,inp:{}});
@@ -138,6 +143,8 @@ function motion(c,id){if(id==='inter')return id;if(c.y===0&&c.inp){if(id==='kick
 const STC={jab:6,combo:7,cross:10,kick:12,sweep:10,special:14,spartan:22,spazzata:24,flykick:24,montanteV:16,scivolata:16,teletrasporto:34,muro:10,lanterna:8,pescespada:10,cassetta:8,estintore:10,spinta:12,sbatti:14,biliardo:12,freccetta:6},STMAX=100;
 function stamina(c){if(c.stw>0)c.stw--;else if(c.st<STMAX)c.st=Math.min(STMAX,c.st+.42);if(c.tired>0)c.tired--}
 function act(c,id){if(state!=='fight'||c.ko||c.gone||c.bstun>0||c.hstop>0)return false;if(id==='inter'){if(busy(c)||c.y!==0)return false;id=interPick(c);if(!id)return false}if(id==='kick'&&c.crouch&&c.y===0&&!c.m)id='sweep';if(c.y<0){if(id==='sweep'||id==='spazzata'||id==='flykick')id='kick';else if(id==='combo')id='jab'}
+ // doppio calcio: chi ha una mossa sua sul doppio tasto (Lorenzo: Girato volante) la fa partire dal primo calcio, senza togliere nulla
+ if(id==='kick'&&c.m==='kick'&&c.t<=20&&c.y===0&&typeof kitHas==='function'&&kitHas(c,'girato')&&(mode==='train'||c.st==null||c.st>=STC.girato)){if(mode!=='train'&&c.st!=null){c.st-=STC.girato;c.stw=20;c.lastM='girato';c.lastT=tick}if(typeof partyMove==='function')partyMove(c,'girato');c.vx=0;start(c,kitMove(c,'girato'));sfx('swingH');return true}
  if(id==='xray'){if(!(c.xr>=100)||c.y!==0||busy(c))return false;c.xr=50;sfx('scarica1');c.f=(c===p1?p2:p1).x>=c.x?1:-1}
  if(busy(c)&&!canCancel(c,id)&&!(id==='combo'&&c.m==='jab'&&c.t>=5))return false;
  {const mv=c.y===0?c.vx*c.f:0;c.carry=mv>3?Math.min(9.5,mv)*(c.run||c.fdash>0?.92:.75):0}
@@ -170,11 +177,11 @@ function damage(t,a,h,at,zn){if(t.ko||t.gone||invul(t)||state==='passaggio'||sta
  if(t.hp>0&&typeof passCheck==='function'&&passCheck(a,t,h,real))return;if(t.hp<=0)endRound(a,t);else if(!real){if(h.gb){t.vx=0;t.block=false;t.bstun=0;start(t,'stagger');sfx('kickH');shake=Math.max(shake,14);if(gbB){flash=Math.max(flash,.12);sfx('vetro')}}else if(t.m==='lancio'||h.launch){const j=t.m==='lancio';t.jug=j?(t.jug||0)+1:0;t.vy=j?Math.min(t.vy,-Math.max(4,(h.launch||10)*.62-t.jug*1.6)):-h.launch;t.y=Math.min(t.y,-2);t.vx=a.f*Math.max(1.2,h.kb*.32);t.wb=0;t.block=false;t.crouch=false;t.bstun=0;start(t,'lancio');if(!j){shake=Math.max(shake,9);camKick={t:14,x:t.x,a:.05}}}else if(h.pull){t.vx=0;start(t,'stordito')}else{start(t,'hurt');t.hsT=h.hs||13}}}
 function endRound(w,l){if(typeof partyRound==='function')partyRound(w,l);l.ko=true;w.w++;winnerC=w;loserC=l;sfx('ko');if(w.w>=3){state='finish';finishT=300;l.vx=0;start(l,'dizzy');say('FINISCILO!',300);if(typeof fatPrep==='function')fatPrep(w,l)}else{state='roundEnd';roundT=175;l.vx=w.f*5;l.kc=tick;start(l,'ko');say('K.O.',100)}}
 function update(c,o){const i=c.inp,BS=c.bstun>0;c.flash=Math.max(0,c.flash-1);if(c.buf){if(tick-c.buf.t>8||state!=='fight'||c.ko)c.buf=null;else if(!BS&&act(c,c.buf.id))c.buf=null}if(BS)c.bstun--;
- {const fw=!!(c.f>0?i.right:i.left),bk=!!(c.f>0?i.left:i.right);if(fw&&!c.pfw){c.run=tick-(c.tfw==null?-99:c.tfw)<=13?1:0;c.tfw=tick}if(!fw)c.run=0;c.dreq=0;if(bk&&!c.pbk){if(tick-(c.tbk==null?-99:c.tbk)<=13)c.dreq=1;c.tbk=tick}if(c.fbk){c.dreq=1;c.fbk=0}c.pfw=fw;c.pbk=bk;if(state!=='fight'||c.ko||busy(c)||BS||c.y<0){c.dash=0;c.fdash=0;c.ffw=0}}
+ {const fw=!!(c.f>0?i.right:i.left),bk=!!(c.f>0?i.left:i.right);if(fw&&!c.pfw){c.run=tick-(c.tfw==null?-99:c.tfw)<=13?1:0;if(c.run&&crossOk(c,o))c.ffw=1;c.tfw=tick}if(!fw)c.run=0;c.dreq=0;if(bk&&!c.pbk){if(tick-(c.tbk==null?-99:c.tbk)<=13)c.dreq=1;c.tbk=tick}if(c.fbk){c.dreq=1;c.fbk=0}c.pfw=fw;c.pbk=bk;if(c.crossS>0)c.crossS--;if(state!=='fight'||c.ko||busy(c)||BS||c.y<0){c.dash=0;c.fdash=0;c.ffw=0;c.cross=0;c.crossS=0}if(c.cross>0){c.zO=200*Math.sin(Math.PI*Math.min(1,1.12-c.cross/13));c.yawX=c.crossY*Math.cos(Math.PI*(1-c.cross/13));c.zD=1}else if(c.zD){c.zD=0;c.zO=0;c.yawX=null}}
  c.block=BS;if(state==='fight'&&!c.ko&&!busy(c)&&!BS){c.f=o.x>=c.x?1:-1;const air=c.y<0;c.crouch=!air&&i.down;c.block=!!i.block&&!air;
-  if(!air){const pv=c.vx;c.vx=0;const fw=c.pfw,bk=c.pbk;if(c.dreq&&!(c.dash>0)&&!(c.fdash>0)&&!c.crouch&&!c.block){c.dash=13;c.dashT=tick}if(c.ffw&&!(c.dash>0)&&!(c.fdash>0)&&!c.crouch&&!c.block){c.fdash=10;c.dashT=tick}c.ffw=0;
-   if(c.dash>0){c.dash--;c.vx=-c.f*(4+c.dash*.95);c.block=false}else if(c.fdash>0){c.fdash--;c.vx=c.f*(5+c.fdash*1.3);c.block=false}else if(!c.crouch&&!c.block){if(fw)c.vx=c.f*(c.run?9.2:5.2);else if(bk)c.vx=-c.f*4.2}if(!(c.dash>0)&&!(c.fdash>0)&&Math.abs(pv)<10)c.vx=pv+(c.vx-pv)*(Math.abs(c.vx)>Math.abs(pv)?.38:.5)
-   if(i.up&&!c.block&&!(c.dash>0)&&!(c.fdash>0)){c.vy=-16.5;c.vx=fw?c.f*(c.run?8.8:6.6):bk?-c.f*6:0}}}
+  if(!air){const pv=c.vx;c.vx=0;const fw=c.pfw,bk=c.pbk;if(c.dreq&&!(c.dash>0)&&!(c.fdash>0)&&!(c.cross>0)&&!c.crouch&&!c.block){c.dash=15;c.dashT=tick}if(c.ffw&&!(c.dash>0)&&!(c.fdash>0)&&!(c.cross>0)&&!c.crouch&&!c.block){if(!crossTry(c,o))c.fdash=10;c.dashT=tick}c.ffw=0;
+   if(c.cross>0){c.cross--;c.vx=c.crossV;c.block=false;c.crouch=false}else if(c.dash>0){c.dash--;c.vx=-c.f*(5.4+c.dash*.95);c.block=false}else if(c.fdash>0){c.fdash--;c.vx=c.f*(5+c.fdash*1.3);c.block=false}else if(!c.crouch&&!c.block){if(fw)c.vx=c.f*(c.run?9.2:5.2);else if(bk)c.vx=-c.f*4.2}if(!(c.dash>0)&&!(c.fdash>0)&&!(c.cross>0)&&Math.abs(pv)<10)c.vx=pv+(c.vx-pv)*(Math.abs(c.vx)>Math.abs(pv)?.38:.5)
+   if(i.up&&!c.block&&!(c.dash>0)&&!(c.fdash>0)&&!(c.cross>0)){c.vy=-16.5;c.vx=fw?c.f*(c.run?8.8:6.6):bk?-c.f*6:0}}}
  // slancio: un colpo partito camminando o correndo in avanti si porta dietro la velocità (si attacca avanzando, invece di fermarsi di colpo);
  // tenendo avanti durante la preparazione del colpo si avanza ancora un poco. Solo per i colpi, non per i colpi subiti.
  else if(c.y===0&&!c.ko){const M=c.m&&MOVES[c.m],off=M&&M.hit&&c.m!=='hurt'&&c.m!=='stagger'&&c.m!=='ko'&&c.m!=='dizzy',far=(o.x-c.x)*c.f>170;
@@ -184,14 +191,14 @@ function update(c,o){const i=c.inp,BS=c.bstun>0;c.flash=Math.max(0,c.flash-1);if
  if(c.m==='lancio'&&!c.wb&&Math.abs(c.vx)>3.5&&(c.x<92||c.x>AW-92)){c.wb=1;c.vx=-c.vx*.5;c.vy=Math.min(c.vy,-8);shake=Math.max(shake,12);sfx('kickH');spark(c.x<900?92:AW-92,GROUND-260+c.y,c.x<900?1:-1,0);if(typeof wallHit==='function')wallHit(c)}
  if(state!=='passaggio'&&state!=='raggix'){c.x=Math.max(90,Math.min(AW-90,c.x));if(!c.ko&&!o.ko&&!c.gone&&!o.gone)c.x=Math.max(o.x-860,Math.min(o.x+860,c.x))}
  let target,kfp=null;
- if(c.m){const M=MOVES[c.m],K=M.keys[c.key],dur=c.m==='hurt'?(c.hsT||13):K[0];target=K[1];c.k=K[2];if(c.kt===0)c.p0=clone(c.p);c.t++;c.kt++;
+ if(c.m){const M=MOVES[c.m],K=M.keys[c.key],dur=c.m==='hurt'?(c.hsT||13):K[0];target=K[1];c.k=K[2];if(c.kt===0)c.p0=clone(c.p);if(REG.b&&c.m==='spartan'&&c.t===7&&(c.chS!==c.mseq?(c.chS=c.mseq,c.chN=0):c.chN)<8){c.chN++;c.frz=1}else{c.t++;c.kt++;c.frz=0}
   // pose per fotogrammi chiave con una curva per fase: anticipo che accelera, impatto che arriva esatto alla posa nel fotogramma attivo, recupero che rallenta
   if(!M.loop&&!M.stun&&!c.fpose&&c.p0){const u=Math.min(1,c.kt/dur),n=M.keys.length,e=c.key===0&&n>1?u*u:c.key===n-1?1-(1-u)*(1-u):1-Math.pow(1-u,3);kfp=lerp(c.p0,target,e)}
   if(c.kt>=dur){if(c.key<M.keys.length-1){c.key++;c.kt=0}else if(!M.loop){if(!M.ko)c.m=null;if(M.next)start(c,M.next)}else{c.kt=0;c.key=0}}
   if(c.m&&(M.hit||M.hits)){const HS=M.hits||[M.hit];for(let hi=0;hi<HS.length;hi++){const H=HS[hi];if((c.hitDone|0)&1<<hi||c.t<H.from||c.t>H.to)continue;const hb=hitBox(c,H),zn=o.ko||o.gone||invul(o)?-1:boxHit(hb,hurtBoxes(o));if(zn>=0){c.hitDone=(c.hitDone|0)|1<<hi;damage(o,c,H,[o.x-c.f*40,GROUND-(hb.y0+hb.y1)/2],zn)}}}
   if(c.m)specialStep(c,o);
-  if(c.m&&M.lunge&&c.t>=M.lunge[0]&&c.t<=M.lunge[1]&&c.y===0&&(o.x-c.x)*c.f>190)c.x+=c.f*M.lunge[2];
-  if(M.adv){const d=M.adv[c.t]||0,gap=(o.x-c.x)*c.f;if(!(gap<165&&d>0))c.x+=c.f*d}
+  if(c.m&&M.lunge&&!c.frz&&c.t>=M.lunge[0]&&c.t<=M.lunge[1]&&c.y===0&&(o.x-c.x)*c.f>190)c.x+=c.f*M.lunge[2];
+  if(M.adv){const d=M.adv[c.t]||0,gap=(o.x-c.x)*c.f;if(!(gap<(M.gap||165)&&d>0))c.x+=c.f*d}
   if(M.fire!=null&&c.t>=M.fire&&!c.fired){c.fired=true;shots.push({x:c.x+c.f*150,y:GROUND-345,vx:c.f*13,o:c,a:0})}
  }
  if(!c.m){c.k=.3;if(c.y<0)target=POSE.air;else if(c.block)target=c.crouch?POSE.crouchBlock:POSE.block;else if(c.crouch)target=POSE.crouch;else if(Math.abs(c.vx)>.5){c.walk+=.2*Math.sign(c.vx)*c.f;const s=Math.sin(c.walk),t=Math.cos(c.walk);target=P({h:530+Math.abs(t)*10,t:15,nl:[-345+s*105,Math.max(0,-t)*46,0],fl:[270-s*105,Math.max(0,t)*46,0]});c.k=.55}
@@ -199,7 +206,7 @@ function update(c,o){const i=c.inp,BS=c.bstun>0;c.flash=Math.max(0,c.flash-1);if
  if(c.fpose){target=c.fpose;c.k=c.fk||.3}
  c.p=kfp||lerp(c.p,target,c.k);
  c.show+=(c.hp-c.show)*.09}
-function pushApart(){if(p1.ko||p2.ko||p1.gone||p2.gone||p1.grab||p2.grab)return;const d=p2.x-p1.x,m=185;if(Math.abs(d)<m&&Math.abs(p1.y-p2.y)<230){const s=(m-Math.abs(d))/2*(d>=0?1:-1);p1.x-=s;p2.x+=s}}
+function pushApart(){if(p1.cross>0||p2.cross>0||p1.ko||p2.ko||p1.gone||p2.gone||p1.grab||p2.grab)return;const d=p2.x-p1.x,m=185;if(Math.abs(d)<m&&Math.abs(p1.y-p2.y)<230){const s=(m-Math.abs(d))/2*(d>=0?1:-1);p1.x-=s;p2.x+=s}}
 function shotsStep(){for(const s of shots){s.x+=s.vx;if(s.vy!=null){s.y+=s.vy;s.vy+=.12}s.a+=.3;if(!s.ball)fx.push({x:s.x-s.vx*.7+(Math.random()-.5)*14,y:s.y+(Math.random()-.5)*16,vx:-s.vx*.08,vy:-.5,l:15,c:'#ff8a2c',r:7*Math.random()+4,g:0,glow:1});const t=s.o===p1?p2:p1;if(!t.ko&&!t.gone&&Math.abs(s.x-t.x)<80&&s.y>GROUND-(t.crouch?250:470)+t.y){damage(t,s.o,s.h||{dmg:14,kb:17,hs:20,bs:12,proj:1},[s.x,s.y]);s.dead=1;if(s.lant){fireBurst(s.x,s.y,30);sfx('vetro')}if(s.cassa&&typeof iceBurst==='function')iceBurst(s.x,s.y,30);if(s.ball)sfx('legno')}if(s.cassa&&s.y>GROUND-30){s.dead=1;if(typeof iceBurst==='function')iceBurst(s.x,GROUND-30,26);sfx('legno')}if(s.lant&&s.y>GROUND-30){s.dead=1;fireBurst(s.x,GROUND-40,24);sfx('vetro')}if(s.x<-40||s.x>AW+40)s.dead=1}shots=shots.filter(s=>!s.dead)}
 let COPR=null;const FK=['banconota','cd','ultimate','mine','magic','pray','head','half','heart','boom','knife','fire','belly','syringe','gun','alpen','lightning','camper','acid','police','disco','eyes','film','bottle','burp','scream'],FKR=['head','half','heart','boom'];
 function persFat(c){const i=c===p1?0:1,e=MATCH&&rosterEntry(MATCH.ids[i]),C=e&&MATCH.cos&&costumeOf(e,MATCH.cos[i]),a=C&&C.accoppalo||e&&e.accoppalo;return a&&FK.includes(a)?a:null}// il costume può avere un Accoppalo suo (Ultimate)
@@ -545,6 +552,7 @@ function cpuBits(){const c=p2,o=p1,L=CPUL[CPULV],d=Math.abs(c.x-o.x),to=o.x>c.x?
  const OM=o.m&&MOVES[o.m],OH=OM&&(OM.hits||(OM.hit?[OM.hit]:null)),thr=OH&&d<340;
  // parata: decide una volta per ogni mossa dell'avversario, dopo il proprio tempo di reazione, e la tiene finché il colpo è attivo
  if(thr&&cpuS.seen!==o.mseq&&o.t>=Math.min(L.rea,OH[0].from-1)){cpuS.seen=o.mseq;if(R()<L.blk){cpuS.hold=Math.max(2,OH[OH.length-1].to-o.t+3);cpuS.low=(o.m==='sweep'||o.m==='spazzata')&&R()<L.low?8:0}}
+ if(OM&&OM.hit&&OM.hit.unblock&&d<360&&cpuS.sp!==o.mseq&&o.t>=Math.min(8,L.rea)&&!busy(c)&&c.y===0){cpuS.sp=o.mseq;cpuS.hold=0;if(R()<L.blk*.8){const cr=R()<.4;return(to===2)===cr?2048:1024}}
  if(cpuS.hold>0){cpuS.hold--;if(!c.m)return 16|cpuS.low}
  if(c.bstun>0)return 16|cpuS.low;
  // contro chi para spesso: calcio spartano

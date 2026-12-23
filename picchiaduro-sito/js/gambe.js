@@ -13,19 +13,19 @@ function lgRest(R,M,FIN){if(M.lgf)return M.lgf;const B=R.B,o={};R.G.updateMatrix
 // si può usare in questo momento?
 function legsOn(c,R,M,src,mv,PW,live){const B=R.B;return!!(LG.on&&live&&c.y===0&&!c.ko&&!c.fpose&&!c.gone&&!c.fclip&&!c.dance&&(!mv||PW)&&M.J&&B.tR&&B.sR&&B.fR&&B.tL&&B.sL&&B.fL&&(PW||src==='guard'||src==='block'||src.startsWith('walk')||src.startsWith('land')))}
 function legsRun(c,R,M,A,FIN,fHip,dt,on,mv,dy){
- const first=on&&A.lg0==null;if(on)A.lg0=1;A.lgu=first?1:Math.max(0,Math.min(1,(A.lgu||0)+(on?(A.src.startsWith('land')?.34:.17):-.3)*dt));if(A.lgu<=0){A.lg=null;return}const w=A.lgu*A.lgu*(3-2*A.lgu);
+ const first=on&&A.lg0==null;if(on)A.lg0=1;const ld0=on&&A.src.startsWith('land')&&A.airF&&tick-A.airF.t<4;A.lgu=first||ld0?1:Math.max(0,Math.min(1,(A.lgu||0)+(on?(A.src.startsWith('land')?.34:.17):-.3)*dt));if(A.lgu<=0){A.lg=null;return}const w=A.lgu*A.lgu*(3-2*A.lgu);
  const B=R.B,G=R.G,sy=G.scale.y,rest=lgRest(R,M,FIN);applyPose(R,FIN);G.updateMatrixWorld(true);G.getWorldQuaternion(lgGi).invert();B.hips.getWorldPosition(lgHW);
  const ld=c.f>0?'L':'R',rr=ld==='L'?'R':'L',gy=G.position.y,id=typeof MATCH!=='undefined'&&MATCH&&MATCH.ids?MATCH.ids[c===p2?1:0]:'';
  for(const sd of'RL'){B['t'+sd].getWorldPosition(lgH);B['s'+sd].getWorldPosition(lgK);B['f'+sd].getWorldPosition(lgF);lgLen[sd]=lgH.distanceTo(lgK)+lgK.distanceTo(lgF);lgJ[sd].copy(lgH).sub(lgHW)}
  const Ln=(lgLen.R+lgLen.L)/2,cw=A.cw||0,bw=A.bw||0,W=LG.W*Ln*(LGW[id]||1)*(1+.12*cw+.06*bw),D=LG.D*Ln;
  let S=A.lg;
- if(!S||Math.abs(c.x-S.cx)>130){S=A.lg={cx:c.x,v:0,hy:null,idle:0};for(const sd of'RL'){B['f'+sd].getWorldPosition(lgF);if(A.fin&&tick-A.fin.t<3){lgF.x=A.fin[sd].x;lgF.z=A.fin[sd].z}S[sd]={x:lgF.x,z:lgF.z,y:Math.max(0,lgF.y-gy-M.J['f'+sd].y*sy),ph:0,yaw:null,st:null}}}
+ if(!S||Math.abs(c.x-S.cx)>130){S=A.lg={cx:c.x,v:0,hy:null,idle:0};for(const sd of'RL'){B['f'+sd].getWorldPosition(lgF);if(A.fin&&tick-A.fin.t<3){lgF.x=A.fin[sd].x;lgF.z=A.fin[sd].z}S[sd]={x:lgF.x,z:lgF.z,y:Math.max(0,lgF.y-gy-M.J['f'+sd].y*sy),ph:0,yaw:null,st:null};if(ld0){S[sd].x=A.airF[sd].x;S[sd].z=A.airF[sd].z;S[sd].y=0}}if(ld0){S.cp=0;S.cv=.0062*Math.min(20,Math.max(8,A.airF.v))*Ln;A.airF=null}}
  if(first)for(const sd of'RL'){const f=S[sd],q=sd===ld;f.x=c.x+c.f*(q?W*.5:-W*.5);f.z=c.zc+(q?-D:D);f.y=0;f.ph=q?0:LG.heel}
- const home=sd=>c.x+c.f*(sd===ld?W*.5:-W*.5),homeZ=sd=>c.zc+(sd===ld?-D:D),dash=c.dash>0||c.fdash>0;
+ const home=sd=>c.x+c.f*(sd===ld?W*.5:-W*.5),homeZ=sd=>c.zc+(sd===ld?-D:D),dash=c.dash>0||c.fdash>0||c.cross>0;
  if(dt>0){const dx=(c.x-S.cx)/dt;S.cx=c.x;
   for(let s=0;s<Math.ceil(dt);s++){S.v+=(dx-S.v)*.4;const v=S.v,av=Math.abs(v),skid=dash||av>7.5;S.idle=av<.5?S.idle+1:0;
    for(const sd of'RL'){const f=S[sd];
-    if(skid){f.st=null;f.x+=dx;f.x+=(home(sd)+(dash?-Math.sign(v)*0:-v*2.2)-f.x)*.16;f.z+=(homeZ(sd)-f.z)*.16;const hop=dash?Math.sin(Math.max(0,Math.min(1,1-(c.dash>0?c.dash:c.fdash)/13))*Math.PI)*(((sd===ld)===(v*c.f>0))?.075:.045)*Ln:0;f.y+=(hop-f.y)*.6;f.ph+=((dash?.35:sd===ld?-.1:.3)-f.ph)*.4;continue}
+    if(skid){f.st=null;f.x+=dx;f.x+=(home(sd)+(dash?-Math.sign(v)*0:-v*2.2)-f.x)*.16;f.z+=(homeZ(sd)-f.z)*.16;const hop=dash?Math.sin(Math.max(0,Math.min(1,1-(c.dash>0?c.dash/15:c.cross>0?c.cross/13:c.fdash/10)))*Math.PI)*(((sd===ld)===(v*c.f>0))?.075:.045)*Ln:0;f.y+=(hop-f.y)*.6;f.ph+=((dash?.35:sd===ld?-.1:.3)-f.ph)*.4;continue}
     if(f.st){const q=f.st;q.u=Math.min(1,q.u+1/q.n);if(q.u<.65){q.tx=home(sd)+v*((1-q.u)*q.n+(q.n+3)*.5);q.tz=homeZ(sd)}const u=q.u,e=u*u*(3-2*u);f.x=q.x+(q.tx-q.x)*e;f.z=q.z+(q.tz-q.z)*e;f.y=q.y*(1-e)+q.l*Math.sin(Math.PI*Math.pow(u,.85));
      const fwd=(q.tx-q.x)*c.f>0;f.ph=u<.4?(fwd?.55:.3)*Math.sin(u/.4*Math.PI*.5):(fwd?.55-.8*((u-.4)/.45):.3+.15*((u-.4)/.45));if(u>.85)f.ph=(fwd?-.25:.45)*(1-(u-.85)/.15*.7);if(u>=1){f.st=null;f.y=0}}
     else{f.y*=.5;const h=home(sd),mx=.52*Ln,d=f.x-h;if(Math.abs(d)>mx)f.x=h+Math.sign(d)*mx;
@@ -41,8 +41,9 @@ function legsRun(c,R,M,A,FIN,fHip,dt,on,mv,dy){
  FIN.hips.premultiply(lgQ.setFromAxisAngle(lgZ,-roll*.055*w));
  const r0=LG.r+(LG.rb-LG.r)*bw;let rr0=r0+(LG.rc-r0)*Math.min(1,cw),hy=1e9,cap=1e9;
  for(const sd of'RL'){const f=S[sd],ay=gy+M.J['f'+sd].y*sy+f.y+rest[sd].len*sy*(f.ph>0?Math.sin(f.ph):-.35*Math.sin(f.ph)),dh=Math.hypot(hx+lgJ[sd].x-f.x,hz+lgJ[sd].z-f.z),q=(k)=>ay-lgJ[sd].y+Math.sqrt(Math.max(.05,(k*lgLen[sd])**2-dh*dh));f.ay=ay;hy=Math.min(hy,q(f.st?Math.min(.985,rr0+.04):rr0));cap=Math.min(cap,q(.992))}
+ if(S.cv||S.cp){for(let q=0;q<dt;q++){S.cv+=-S.cp*.062-S.cv*.36;S.cp+=S.cv}if(Math.abs(S.cp)+Math.abs(S.cv)<.2)S.cp=S.cv=0}
  if(S.hy==null)S.hy=hy-gy;if(dt>0)S.hy+=(hy-gy-S.hy)*(1-Math.pow(.66,dt));
- const Y=Math.min(cap,gy+S.hy+Math.max(-.2,Math.min(.03,dy))*sy);
+ const Y=Math.min(cap,gy+S.hy-(S.cp||0)+Math.max(-.2,Math.min(.03,dy))*sy);
  lgT.set(hx,Y,hz);G.worldToLocal(lgT);fHip.lerp(lgT,w);R.setHips(fHip.x,fHip.y,fHip.z);applyPose(R,FIN);G.updateMatrixWorld(true);
  // ---- gambe: due ossa fino alla caviglia, ginocchio nella direzione della punta del piede
  const ry=G.rotation.y,oy=Math.atan2(c.f*Math.cos(ry),c.f*Math.sin(ry)),sg=Math.sign(oy)||1;
