@@ -182,6 +182,7 @@ function animLayer(c,R,M,PROC,px,py,pz){
   lerpA(A,'bbw',(src==='guard'||src.startsWith('walk'))&&!c.block?1:0,.1,dt);if(A.bbw>.001&&KA.bob){const ph=c===p1?0:1.7,w2=A.bbw*KA.bob,u=tick*.2+ph,bb=Math.sin(u),sw=Math.sin(u*.5);fHip.y-=.024*(1-Math.cos(u))*.5*w2;fHip.z+=.016*sw*w2;
    RX.setFromEuler(qe.set(.045*bb*w2,.07*sw*w2,0));for(const k of['spine','neck','head','uR','lR','uL','lL'])FIN[k].premultiply(RX);RX.setFromEuler(qe.set(-.025*bb*w2,-.04*sw*w2,0));FIN.neck.premultiply(RX);FIN.head.premultiply(RX);
    for(const sd of'RL'){RX.setFromEuler(qe.set(.06*bb*w2,0,0));FIN['l'+sd].premultiply(RX)}}}}
+ const lgDy=fHip.y-A.hip.y;// quanto il bacino scende per colpi, atterraggio, respiro e molleggio
  // 5) posizione da lottatore: ginocchia morbide, base larga, busto appena in avanti, mento basso, molleggio sugli avampiedi
  {const w=A.sw*(M.stance==null?1:M.stance);
   if(w>.001){const bo=KA.bo,kb=KA.kb,ab=KA.ab;
@@ -212,6 +213,7 @@ function animLayer(c,R,M,PROC,px,py,pz){
  // piedi a terra: ogni scheletro ha la caviglia a un'altezza diversa; misuro una volta in guardia di quanto il piede sta sotto (o sopra) la sua altezza di riposo e correggo il bacino
  if(live)fHip.y+=M.footFix||0;
  applyPose(R,FIN);R.setHips(fHip.x,fHip.y,fHip.z);
+ const lgo=legsOn(c,R,M,src,mv,PW,live),lgf=lgo&&A.lgu>=1;if(lgf)A.ik=null;else{// a regime le gambe le fa js/gambe.js; qui sotto resta quello che serve nelle transizioni e nelle altre mosse
  if(src==='kof'){const k=Math.min(1,(tick-c.kc)/10);for(const sd of'RL')shinDown(R,M,FIN,sd,k)}
  if(A.cw>.001&&A.cD>0&&M.J&&R.B.fR&&R.B.fL){R.G.updateMatrixWorld(true);const sy=R.G.scale.y;for(const sd of'RL'){const p=R.B['f'+sd].getWorldPosition(new THREE.Vector3());p.y+=A.cD*sy;{const hp=R.B['t'+sd].getWorldPosition(new THREE.Vector3()),u=.38*A.cw;p.x+=(hp.x-p.x)*u;p.z+=(hp.z-p.z)*u}legTo(R,FIN,sd,p,new THREE.Vector3(sd==='R'?-.3:.3,.9,1))}applyPose(R,FIN)}
  // dopo un colpo nessun piede deve restare sospeso: se entrambi i piedi sono sopra il pavimento il bacino scende finché il più basso appoggia
@@ -223,10 +225,11 @@ function animLayer(c,R,M,PROC,px,py,pz){
  if(plant&&M.J&&R.B.tR&&R.B.sR&&R.B.fR){R.G.updateMatrixWorld(true);const sy=R.G.scale.y;let drop=0;for(const sd of'RL'){const H=R.B['t'+sd].getWorldPosition(new THREE.Vector3()),K=R.B['s'+sd].getWorldPosition(new THREE.Vector3()),F=R.B['f'+sd].getWorldPosition(new THREE.Vector3()),L=(H.distanceTo(K)+K.distanceTo(F))*.97,gy=R.G.position.y+(M.J['f'+sd].y+.02)*sy,dh=Math.hypot(F.x-H.x,F.z-H.z);if(dh<L){const hy=gy+Math.sqrt(L*L-dh*dh);if(H.y>hy)drop=Math.max(drop,H.y-hy)}}
   A.pdrop=(A.pdrop||0)+(Math.min(drop/sy,.22)-(A.pdrop||0))*.3;if(A.pdrop>.001){fHip.y-=A.pdrop;R.setHips(fHip.x,fHip.y,fHip.z)}}else A.pdrop=0;
  if(M.footFix!=null)footIK(c,R,M,A,FIN,dt,live&&!cad&&c.y===0&&!c.ko&&c.m!=='spartan'&&c.m!=='spazzata',plant);
- if(plant)plantFeet(c,R,M,A,FIN);else A.plw=Math.max(0,(A.plw||0)-.2);
+ if(plant)plantFeet(c,R,M,A,FIN);else A.plw=Math.max(0,(A.plw||0)-.2)}
+ legsRun(c,R,M,A,FIN,fHip,dt,lgo,mv,lgDy);
  // anche la caduta del K.O. (clip «scossa»): prima il corpo restava sospeso a mezz'aria e i piedi galleggiavano
  if((fcl&&fcl.c==='morto')||(src==='kof'&&A.src==='kof')||(src==='cadG'&&f<74)){R.G.updateMatrixWorld(true);const sy=R.G.scale.y,J=M.J||{};let lo=1e9;const lying=R.B.hips&&(R.B.hips.getWorldPosition(anV).y-(c.fy||0))/sy<.55;for(const k of['hips','spine','neck','head','uR','uL','lR','lL','wR','wL','tR','tL','sR','sL','fR','fL']){const b=R.B[k];if(!b)continue;const mg=k[0]==='f'?(lying?.045:((J['f'+k[1]]&&J['f'+k[1]].y+1)||.08)):k==='head'?.1:k==='hips'||k==='spine'?.11:.05,y=(b.getWorldPosition(anV).y-(c.fy||0))/sy-mg;if(y<lo)lo=y}if(src==='cadG')lo*=Math.min(1,(74-f)/14);if(lo<1e8&&Math.abs(lo)>.003){R.G.position.y-=lo*sy;R.G.updateMatrixWorld(true)}}
- if(M.footFix==null&&src==='guard'&&c.y===0&&!c.rx&&!c.crouch&&A.sw>.98&&A.hx.lengthSq()<1e-5&&M.J&&R.B.fR&&R.B.fL){R.G.updateMatrixWorld(true);const ly=b=>(b.getWorldPosition(anV).y-R.G.position.y)/R.G.scale.y;M.footFix=Math.max(-.3,Math.min(.3,Math.min(M.J.fR.y,M.J.fL.y)-Math.min(ly(R.B.fR),ly(R.B.fL))+.02))}}
+ if(M.footFix==null&&!lgo&&src==='guard'&&c.y===0&&!c.rx&&!c.crouch&&A.sw>.98&&A.hx.lengthSq()<1e-5&&M.J&&R.B.fR&&R.B.fL){R.G.updateMatrixWorld(true);const ly=b=>(b.getWorldPosition(anV).y-R.G.position.y)/R.G.scale.y;M.footFix=Math.max(-.3,Math.min(.3,Math.min(M.J.fR.y,M.J.fL.y)-Math.min(ly(R.B.fR),ly(R.B.fL))+.02))}}
 // ---------- piedi piantati: IK a due ossa sulle gambe (solo grafica). Il piede in appoggio resta fermo nel mondo mentre bacino e busto si muovono:
 // non scivola in guardia, camminando o in parata. Quando si stacca da terra torna alla clip in pochi fotogrammi.
 const ikH=new THREE.Vector3(),ikK=new THREE.Vector3(),ikF=new THREE.Vector3(),ikT=new THREE.Vector3(),ikD=new THREE.Vector3(),ikP=new THREE.Vector3(),ikN=new THREE.Vector3(),ikA=new THREE.Vector3(),ikB=new THREE.Vector3(),ikQ=new THREE.Quaternion(),ikG=new THREE.Quaternion(),ikGi=new THREE.Quaternion();

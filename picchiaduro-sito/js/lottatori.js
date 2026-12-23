@@ -13,9 +13,13 @@ const rosterEntry=id=>ROSTER.find(e=>e&&e.id===id);
 const available=()=>ROSTER.filter(e=>e&&e.id&&!e.bloccato);
 // costumi: un lottatore con costume è un altro modello (stesso scheletro, il costume già cucito sul corpo da deps/costume.mjs), in cache come "id@costume"
 const costumeOf=(e,c)=>c&&e&&e.costumi?e.costumi.find(x=>x.id===c):null;
+const MODELP={};
 async function loadModel(id,prog,cos){const e=rosterEntry(id);if(!e)throw new Error('Lottatore sconosciuto: '+id);const C=costumeOf(e,cos),key=C?id+'@'+C.id:id;if(MODELS[key])return MODELS[key];const dir=(window.__lottDir||'lottatori/')+e.cartella+'/';
  const e2=C?Object.assign({},e,{file:C.file,js:C.js,peso:C.peso}):e;
- const M=e.tipo==='glb'?await loadGLB(e2,dir,prog):await loadLegacy(e,dir,prog);M.id=id;M.key=key;M.e=e;MODELS[key]=M;return M}
+ if(MODELP[key]){MODELP[key].prog=prog||MODELP[key].prog;return MODELP[key].p}const Q=MODELP[key]={prog},pg=x=>{if(Q.prog)Q.prog(x)};// già in arrivo (scelto un attimo fa): si aspetta lo stesso caricamento
+ Q.p=(async()=>{const M=e.tipo==='glb'?await loadGLB(e2,dir,pg):await loadLegacy(e,dir,pg);M.id=id;M.key=key;M.e=e;MODELS[key]=M;return M})();try{return await Q.p}finally{delete MODELP[key]}}
+// scelto un lottatore: il suo modello comincia a caricarsi subito, mentre si scelgono avversario, modalità e arena
+function preModel(id,cos){loadModel(id,null,cos).catch(()=>{})}
 
 // ---------- materiale comune: tinta, tagli, pezzi, parti nascoste ----------
 // aRP = posizione a riposo nello spazio del modello (piedi a y=-1, centro in x=0); aPart = 0 busto, 1 braccio destro, 2 sinistro, 3 gamba destra, 4 sinistra, 5 testa.

@@ -39,7 +39,12 @@ function xrStep(){if(!p1||!p2)return;
  // dopo il calcio alla schiena il corpo torna a guardare avanti a poco a poco, non di scatto
  for(const c of[p1,p2])if(c.yE){const u=SM(0,20,tick-c.yE.t);if(u>=1||c.ko||state==='raggix'){c.yE=null;c.yawX=null}else c.yawX=c.yE.a+(c.f*YAW-c.yE.a)*u}
  if(state==='raggix'){xrPost();return}if(XRS.on&&state!=='raggix'){XRS.on=false;xrOff()}
- if(state!=='fight')return;for(const[c,o]of[[p1,p2],[p2,p1]]){if(mode==='train')c.xr=100;if(!c.raged&&c.hp>0&&c.hp<=30&&o.hp-c.hp>=30){c.raged=1;c.rage=tick+300;xrGain(c,25);sfx('fiammata');sfx('boato');fireBurst(c.x,GROUND-260,16);shake=Math.max(shake,8);rageArt(c)}}}
+ if(state!=='fight')return;for(const[c,o]of[[p1,p2],[p2,p1]]){if(mode==='train')c.xr=100;// la RAGE non parte da sola: si sblocca (una volta per round) e resta pronta finché il giocatore non preme Parata + Pugno rapido
+  if(!c.raged&&!c.rgOk&&c.hp>0&&c.hp<=30&&o.hp-c.hp>=30){c.rgOk=1;c.rgT=tick;sfx('fiammata')}
+  if(c.rgOk&&c.rgB&&tick-c.rgB<45&&!busy(c)&&!c.ko&&c.hp>0)rageGo(c)}}
+function rageGo(c){c.rgOk=0;c.rgB=0;c.raged=1;c.rage=tick+300;xrGain(c,25);if(typeof sfondaUI==='function')sfondaUI(null);sfx('fiammata');sfx('boato');fireBurst(c.x,GROUND-260,16);shake=Math.max(shake,8);rageArt(c)}
+// Parata + Pugno rapido con la RAGE pronta: vero se il tasto è stato usato per la RAGE
+function ragePress(c){if(!c.rgOk||c.raged||c.ko||state!=='fight')return false;if(busy(c))c.rgB=tick;else rageGo(c);return true}
 // ---------- grafica ----------
 const _xv=new THREE.Vector3(),_xw=new THREE.Vector3(),_xm=new THREE.Matrix4(),_xq=new THREE.Quaternion(),_xe=new THREE.Euler(),_xs=new THREE.Vector3();
 // osso scelto: quale braccio o gamba (quello più vicino a chi colpisce), punto della frattura, direzione dell'osso (verso la parte che si stacca) e verso del colpo
@@ -118,7 +123,7 @@ function rageRim(c,i){const L=[],m=rageMat(),src=[];c.rig.G.traverse(o=>{if(o.is
 function rageFree(i){const H=RAG.h&&RAG.h[i];if(!H)return;for(const q of H.L)q.parent&&q.parent.remove(q);H.m.dispose();RAG.h[i]=null}
 function rageDraw(c){if(!c)return;const i=c===p2?1:0,on=c.rage>tick&&!c.ko&&(state==='fight'||state==='raggix')&&c.rig&&c.rig.B&&!c.vanish&&!c.gone,vis=on&&!(state==='raggix'&&XRS.v===c&&XRS.k>.05);let S=RAG.s[i],F=RAG.f[i];RAG.h=RAG.h||[];
  const L=on?c.rage-tick:0,e=vis?Math.min(1,L/40)*Math.min(1,(300-L)/9+.2):0;if(c.rig&&c.rig.B)fuoRun(c,i,e,vis);
- filaShow(c,i,on&&state==='fight');
+ filaShow(c,i,on&&state==='fight');tastiDraw(c,i);
  if(!on){if(S){S.visible=false;F.visible=false}rageFree(i);return}
  if(!S){RAG.tex=RAG.tex||canvasTex(128,128,b=>{const q=b.createRadialGradient(64,64,2,64,64,63);q.addColorStop(0,'rgba(255,120,40,.9)');q.addColorStop(.4,'rgba(230,50,10,.42)');q.addColorStop(1,'rgba(150,10,0,0)');b.fillStyle=q;b.fillRect(0,0,128,128)});const mt=()=>({map:RAG.tex,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false,fog:false});S=RAG.s[i]=new THREE.Sprite(new THREE.SpriteMaterial(mt()));F=RAG.f[i]=new THREE.Mesh(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial(mt()));F.renderOrder=S.renderOrder=1.8;scene.add(S,F)}
  if(RAG.h[i]&&RAG.h[i].G!==c.rig.G)rageFree(i);const H=RAG.h[i]||(RAG.h[i]=rageRim(c,i)),fl=.86+.09*Math.sin(tick*.41)+.05*Math.sin(tick*.93+1);
@@ -135,5 +140,17 @@ const RXIMG=new Image();RXIMG.src='img/raggix.webp';RXIMG.onload=()=>{HUDSIG=''}
 function xrHud(g){for(const[c,x,fl]of[[p1,40,0],[p2,1240,1]]){const w=170,q=Math.min(1,(c.xr||0)/100),X=fl?x-w:x,full=q>=1,bl=full&&((tick>>3)&1);g.fillStyle='rgba(10,5,5,.82)';g.fillRect(X-3,97,w+6,14);const G2=g.createLinearGradient(0,100,0,108);G2.addColorStop(0,full?(bl?'#ffffff':'#bfe6ff'):'#7fb6ff');G2.addColorStop(1,full?'#4fb4ff':'#2b55b8');g.fillStyle=G2;g.fillRect(fl?x-w*q:X,100,w*q,8);
   g.fillStyle='rgba(10,5,5,.9)';for(let i=1;i<3;i++)g.fillRect(X+w*i/3-1,100,2,8);
   // «RAGGI X!» (disegno di Lorenzo): spenta mentre la barra si carica, accesa e pulsante quando il colpo è pronto; accanto i tasti
-  if(RXIMG.naturalWidth){const h=full?(bl?47:44):40,iw=h*RXIMG.naturalWidth/RXIMG.naturalHeight,cx=x+(fl?-1:1)*(w+68);g.globalAlpha=full?1:.5;g.drawImage(RXIMG,cx-iw/2,104-h/2,iw,h);g.globalAlpha=1}
-  const ps=pads().length,cpu=c===p2&&(mode==='cpu'||mode==='train');if(full&&!cpu){g.font='700 16px Impact,"Arial Narrow",sans-serif';g.textAlign=fl?'right':'left';g.lineWidth=4;g.lineJoin='round';g.strokeStyle='rgba(8,8,14,.9)';const t=c===p2&&mode==='2p'||ps?'L2 + R2':keyName((CFG.k.xray||[])[0]),tx=fl?x-w-138:x+w+138;g.strokeText(t,tx,110);g.fillStyle=bl?'#fff':'#bfe6ff';g.fillText(t,tx,110)}}}
+  if(RXIMG.naturalWidth){const h=full?(bl?47:44):40,iw=h*RXIMG.naturalWidth/RXIMG.naturalHeight,cx=x+(fl?-1:1)*(w+68);g.globalAlpha=full?1:.5;g.drawImage(RXIMG,cx-iw/2,104-h/2,iw,h);g.globalAlpha=1}}}
+
+// ---------- «quali tasti?»: accanto a RAGGI X! quando la barra è piena, e in basso dal lato di chi può far partire la RAGE ----------
+// Si mostrano i tasti del dispositivo usato per ultimo da quel giocatore (tastiera, controller, dita); mai per la CPU o per l'avversario online.
+let INDEV=null;addEventListener('keydown',()=>{INDEV='key'},true);addEventListener('pointerdown',e=>{if(e.pointerType==='touch')INDEV='tocco'},true);
+function inDev(c){const D=()=>INDEV||(matchMedia('(pointer:coarse)').matches?'tocco':pads().length?'pad':'key');if(net)return c===(net.slot===1?p2:p1)?D():null;if(c===p2)return mode==='2p'?'pad':null;if(mode==='2p')return padOf(pads(),PADS[0])?'pad':INDEV==='tocco'?'tocco':'key';return D()}
+const capHtml=(a,d)=>{const e=x=>String(x).replace(/[<&]/g,'');if(d==='pad'){const n=CFG.p[a],S=['x','o','q','t'][n];return S?`<kbd class="ps ${S}"><i></i></kbd>`:`<kbd>${e(padBtnName(n))}</kbd>`}return`<kbd>${e(keyName((CFG.k[a]||[])[0]))}</kbd>`};
+const TST=[{},{}];
+function tastiEl(i,k,cls){const S=TST[i];if(S[k])return S[k];const w=document.getElementById('wrap');if(!w)return null;const e=document.createElement('div');e.className=cls+' '+(i?'dx':'sx');e.hidden=true;w.append(e);return S[k]=e}
+function tastiSet(e,sig,html){if(!e)return;if(!sig){if(!e.hidden)e.hidden=true;e.dataset.s='';return}if(e.dataset.s!==sig){e.dataset.s=sig;e.innerHTML=html();e.hidden=false}}
+function tastiDraw(c,i){const ok=state==='fight'&&!loading&&!c.ko&&!c.gone,xf=ok&&c.xr>=100,rf=ok&&c.rgOk&&!c.raged;if(!xf&&!rf&&!TST[i].x&&!TST[i].r)return;const d=xf||rf?inDev(c):null;
+ if(xf||TST[i].x)tastiSet(tastiEl(i,'x','xrk'),xf&&d&&d!=='tocco'?'x'+d+JSON.stringify(d==='pad'?[CFG.p.xray,CFG.p.fat]:CFG.k.xray):'',()=>'<span>PREMI</span>'+(d==='pad'?capHtml('xray',d)+'<b>+</b>'+capHtml('fat',d):capHtml('xray',d)));
+ if(rf||TST[i].r){const e=tastiEl(i,'r','rgk');if(e&&!e.onpointerdown)e.onpointerdown=q=>{q.preventDefault();q.stopPropagation();latch|=BITS.block|BITS.jab};
+  tastiSet(e,rf&&d?'r'+d+JSON.stringify(d==='pad'?[CFG.p.block,CFG.p.jab]:[CFG.k.block,CFG.k.jab]):'',()=>'<img src="img/incazzati.webp" alt=""><div>'+(d==='tocco'?'<span>TOCCA QUI</span>':'<span>PREMI</span>'+capHtml('block',d)+'<b>+</b>'+capHtml('jab',d))+'</div>')}}

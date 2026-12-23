@@ -154,7 +154,8 @@ function passReset(keep){const P=PASS;P.on=false;P.used=false;P.zone=0;P.hit=fal
  if(BT)for(const k in BT)BT[k].clear();for(const p of POOLS){p.on=0;p.m.visible=false}
  if(typeof slamReset==='function')slamReset(keep);sfondaUI(null)}
 // chi può sfondare adesso e da che lato (+1 destra, −1 sinistra): rivolto verso l'avversario, che ha la parete alle spalle
-function sfondaWho(){const P=PASS;if(state!=='fight'||P.used||P.zone||P.on||!p1||!p2)return null;const C=curArena==='mercato'?P.M:curArena==='sala'?P.S:null;if(!C||!C.G||!C.sides.length)return null;
+function sfondaWho(){const w=sfondaWho0();return w&&w.rgOk&&!w.raged?null:w}// stessi tasti della RAGE: se è pronta viene prima lei
+function sfondaWho0(){const P=PASS;if(state!=='fight'||P.used||P.zone||P.on||!p1||!p2)return null;const C=curArena==='mercato'?P.M:curArena==='sala'?P.S:null;if(!C||!C.G||!C.sides.length)return null;
  for(const[c,o]of[[p1,p2],[p2,p1]]){const d=(o.x-c.x)*c.f,wall=c.f>0?AW-o.x:o.x;if(wall<330&&d>60&&d<430&&o.y===0&&c.y===0&&!o.ko&&!c.ko&&!o.gone&&!invul(o))return c}return null}
 function passSfonda(c){if(sfondaWho()!==c||busy(c))return false;passStart(c,c===p1?p2:p1);return true}
 function passStart(a,t){const P=PASS;P.s=a.f>0?1:-1;P.ar=curArena;const C=passC();P.E=C.sides[P.s>0?0:1];P.on=true;P.used=true;P.T=0;P.u=-24;P.pu=-25;P.a=a;P.v=t;P.v0=PMX(t.x);P.a0=PMX(a.x);P.a1=Math.max(P.a0-60,P.v0-225);state='passaggio';say('',0);placeZone();sfondaUI('via');
@@ -195,4 +196,4 @@ function sfondaArt(pad){const id=pad?1:0;if(SFU.cv[id])return SFU.cv[id];const c
  if(SFIMG.naturalWidth)SFU.cv[id]=c;return c}
 function sfondaUI(kind,c){const sd=c?(c===p2?'dx':'sx'):SFU.sd||'sx';if(kind===SFU.k&&(!kind||sd===SFU.sd||kind==='via'))return;const w=document.getElementById('wrap');if(!w)return;if(!SFU.el){const e=document.createElement('div');e.id='sfonda';e.setAttribute('aria-hidden','true');e.append(document.createElement('canvas'));w.append(e);SFU.el=e;}
  const e=SFU.el,old=SFU.k;SFU.k=kind;SFU.sd=sd;if(kind==='via'){e.className=old?sd+' via':sd;return}if(!kind){e.className=old&&old!=='via'?sd+' giu':sd;return}
- const ps=pads(),pad=matchMedia('(pointer:coarse)').matches||(mode==='2p'?sd==='dx'||!!padOf(ps,PADS[0]):ps.length>0),art=sfondaArt(pad),cv2=e.firstChild;cv2.width=art.width;cv2.height=art.height;cv2.getContext('2d').drawImage(art,0,0);e.className=sd;void e.offsetWidth;e.className=sd+' su';sfx('titolo2')}
+ const ps=pads(),pad=(inDev(sd==='dx'?p2:p1)||'key')!=='key',art=sfondaArt(pad),cv2=e.firstChild;cv2.width=art.width;cv2.height=art.height;cv2.getContext('2d').drawImage(art,0,0);e.className=sd;void e.offsetWidth;e.className=sd+' su';sfx('titolo2')}
