@@ -37,6 +37,26 @@ button kbd{font:600 12px ui-monospace,monospace;color:var(--mut);margin-left:6px
 #pad{margin:12px 0 0;color:var(--mut)}
 details{margin-top:8px;color:var(--mut)}summary{cursor:pointer;min-height:32px}
 .ov{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.2cqw;padding:2%;background:radial-gradient(ellipse at center,rgba(60,14,10,.9),rgba(8,4,4,.96))}.ov[hidden]{display:none}
+#party{justify-content:flex-start;padding:1.6% 3% 1.4%;gap:.7cqw;font-family:system-ui,sans-serif;color:#f3e6d6;z-index:4}
+#party h2{margin:0;font:400 3.6cqw 'Metal Mania',Impact,"Arial Narrow",sans-serif;letter-spacing:.06em;color:#ffd27a;text-shadow:0 .2cqw 0 #000}#psub{margin:-.6cqw 0 0;font-size:1.25cqw;color:#c9a98a;letter-spacing:.12em;text-transform:uppercase}
+#pbody{flex:1;min-height:0;width:100%;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:.9cqw;font-size:1.2cqw}
+#pbtns{display:flex;flex-wrap:wrap;justify-content:center;gap:.6cqw}#pmsg{min-height:1.4cqw;margin:0;font-size:1.1cqw;color:#ffb38a}
+#party .pbn{min-height:0;font:600 1.25cqw system-ui,sans-serif;padding:.6cqw 1.4cqw;border:1px solid #6a2a18;border-radius:.4cqw;background:rgba(20,8,6,.85);color:#f3e6d6;cursor:pointer}
+#party .pbn.main{border-color:#c0441a}#party .pbn.on{background:linear-gradient(90deg,#b8240a,#f0541a);color:#fff3c4;border-color:#ffd27a;box-shadow:0 0 1.4cqw rgba(255,70,10,.5)}
+.prule{max-width:62cqw;text-align:center;line-height:1.45;margin:0}.plist{display:flex;flex-direction:column;gap:.3cqw;width:40cqw}
+.prow{display:flex;justify-content:space-between;align-items:center;background:rgba(20,8,6,.7);padding:.35cqw .9cqw;border-radius:.3cqw;font-size:1.4cqw}.prow i{font-size:1cqw;color:#ffb38a}
+.px{background:none;border:0;color:#c9a98a;font-size:1.3cqw;cursor:pointer;min-height:0;padding:0 .4cqw}.padd{display:flex;gap:.5cqw}.padd input{font:1.3cqw system-ui,sans-serif;padding:.5cqw .8cqw;width:24cqw;border-radius:.3cqw;border:1px solid #6a2a18;background:#120604;color:#fff}
+.pres{background:rgba(20,8,6,.75);border:1px solid #6a2a18;border-radius:.6cqw;padding:.8cqw 1.6cqw;text-align:center}.pwin{font:400 2.8cqw 'Metal Mania',Impact,sans-serif;color:#ffd27a;letter-spacing:.04em}.pwin2{color:#ffe2b8;margin:.2cqw 0 .6cqw}
+.pcmp{border-collapse:collapse;margin:0 auto}.pcmp td,.pcmp th{padding:.15cqw 1.2cqw}.pcmp th{font-weight:500;color:#c9a98a;font-size:1.05cqw}.pcmp td{font-weight:700;font-size:1.35cqw;text-align:center}.pcmp .pn{font-size:1.5cqw;color:#fff}.pcmp small{display:block;font-weight:400;font-size:.95cqw;color:#c9a98a}.pdur{color:#8f7a68;font-size:.95cqw;margin-top:.3cqw}
+.pvs{display:flex;align-items:center;gap:2cqw}.pvst{font:400 3.4cqw 'Metal Mania',Impact,sans-serif;color:#f0541a}.pcard{min-width:16cqw;padding:.8cqw 1.4cqw;background:rgba(20,8,6,.8);border:1px solid #6a2a18;border-radius:.6cqw;text-align:center;display:flex;flex-direction:column;gap:.2cqw}
+.pcard b{font:400 2.4cqw 'Metal Mania',Impact,sans-serif;letter-spacing:.04em}.pcard span{color:#ffe2b8}.pcard small{color:#8f7a68}.pcard.champ{border-color:#ffcc3a;box-shadow:0 0 1.4cqw rgba(255,200,60,.35)}
+.pside,.pq{margin:0;color:#c9a98a}.pmini{border-collapse:collapse}.pmini td,.pmini th{padding:.1cqw .8cqw;text-align:left}
+.ptab{border-collapse:collapse;font-size:1.1cqw}.ptab th,.ptab td{padding:.25cqw .7cqw;border-bottom:1px solid rgba(255,255,255,.08);text-align:center}.ptab tr:first-child th{color:#c9a98a;font-weight:500}.ptab th{text-align:left}.ptab small{color:#8f7a68}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(27cqw,1fr));gap:.8cqw;width:100%}.pst{background:rgba(20,8,6,.75);border:1px solid #4a1d12;border-radius:.5cqw;padding:.5cqw 1cqw}.pst h3{margin:.2cqw 0 .4cqw;font:400 1.9cqw 'Metal Mania',Impact,sans-serif;color:#ffd27a}
+.pst ul{list-style:none;margin:0;padding:0;font-size:1cqw}.pst li{display:flex;justify-content:space-between;gap:1cqw;padding:.12cqw 0;border-bottom:1px solid rgba(255,255,255,.05)}.pst li span{color:#c9a98a}.ph3{margin:.6cqw 0 0;font:400 1.8cqw 'Metal Mania',Impact,sans-serif;color:#ffd27a}
+.ppod{display:flex;align-items:flex-end;gap:1cqw;margin-top:.6cqw}.pp{width:15cqw;text-align:center;display:flex;flex-direction:column;gap:.2cqw}.pp b{font:400 2cqw 'Metal Mania',Impact,sans-serif}.pp span{color:#e8cdb0;font-size:1.05cqw}
+.pbar{font:400 3cqw Impact,sans-serif;color:#1a0703;display:flex;align-items:center;justify-content:center}.p1 .pbar{height:9cqw;background:#ffcc3a}.p2 .pbar{height:6.5cqw;background:#c0c0c8}.p3 .pbar{height:4.8cqw;background:#c8803e}
+.paw{display:grid;grid-template-columns:1fr 1fr;gap:.4cqw 1cqw;width:min(100%,84cqw)}.pa{display:flex;align-items:center;gap:.8cqw;background:rgba(20,8,6,.7);padding:.35cqw .8cqw;border-radius:.4cqw}.pic{font-size:1.8cqw}.pa>div{display:flex;flex-direction:column}.pa small{color:#8f7a68;font-size:.85cqw}.pa .pav{margin-left:auto;text-align:right}.pa b{font-size:1.15cqw}
 #wrap{container-type:inline-size}
 /* schermata di scelta da picchiaduro */
 #sel{background:#0a0606;overflow:hidden;padding:0;font-family:'Metal Mania',Impact,"Arial Narrow",sans-serif}
@@ -135,7 +155,7 @@ table{border-collapse:collapse;width:100%;max-width:560px}td,th{padding:4px 12px
 <div id="vs" class="ov" hidden><div class="vsb b1"><img id="vf1" alt=""><b id="vn1"></b></div><div class="vsb b2"><img id="vf2" alt=""><b id="vn2"></b></div><div class="vsx">VS</div><p id="vstxt"></p><div class="pb"><i id="vsbar"></i></div></div>
 <div id="home" class="ov" hidden><div id="hfig"></div><div class="hlogo"><span class="l1">CAFUDDRA!</span><span class="l2">picchiaduro tra amici</span></div><p id="hsub"></p><nav id="hmenu" aria-label="Menu"></nav>
 <div id="honline" hidden><input id="hcode" maxlength="5" placeholder="Codice" aria-label="Codice partita" autocomplete="off"><button id="hjoin">Entra</button><span id="hnet" aria-live="polite"></span></div><p class="hhint">W S per scegliere · J o Invio per confermare · K o Esc per tornare</p></div>
-<div id="pausa" class="ov" hidden><h2>Pausa</h2><div id="pmenu"></div></div><div id="cfg" class="ov" hidden><h2>Comandi</h2><div id="cfgt"></div><p id="cfgmsg"></p><div class="row"><button id="cfgtab">Tutte le mosse</button><button id="cfgreset">Ripristina</button><button id="cfgclose" class="main">Fatto</button></div></div>
+<div id="party" class="ov" hidden><h2>Chi vince resta</h2><p id="psub"></p><div id="pbody"></div><p id="pmsg" aria-live="polite"></p><div id="pbtns"></div></div><div id="pausa" class="ov" hidden><h2>Pausa</h2><div id="pmenu"></div></div><div id="cfg" class="ov" hidden><h2>Comandi</h2><div id="cfgt"></div><p id="cfgmsg"></p><div class="row"><button id="cfgtab">Tutte le mosse</button><button id="cfgreset">Ripristina</button><button id="cfgclose" class="main">Fatto</button></div></div>
 <div id="toast" hidden></div><div id="load" class="ov" hidden><p id="loadtxt">Carico…</p><div class="pb"><i id="loadbar"></i></div></div></div>
 <div class="bar" id="touch"></div>
 <div id="extra" hidden>
@@ -161,6 +181,7 @@ table{border-collapse:collapse;width:100%;max-width:560px}td,th{padding:4px 12px
 <script defer src="js/regia.js"></script>
 <script defer src="js/menu.js"></script>
 <script defer src="js/gioco.js"></script>
+<script defer src="js/serata.js"></script>
 <script defer src="js/mani.js"></script><script defer src="js/accoppalo.js"></script><script defer src="js/storia.js"></script><script defer src="js/pozzo.js"></script><script defer src="js/sala.js"></script><script defer src="js/metro.js"></script><script defer src="js/mercato.js"></script>
 <script defer src="js/audio.js"></script>
 <script defer src="js/tocco.js"></script>
