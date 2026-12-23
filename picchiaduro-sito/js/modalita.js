@@ -1,10 +1,10 @@
 // modalita.js: regole dell'incontro (Normale, Vampiro, Bomba, Teste giganti, Casuale). Si scelgono dopo l'arena; online vale la scelta di chi crea la partita.
 // regStep() gira dentro step() e usa solo lo stato della partita: stesso risultato sui due computer. Bomba 3D, sangue e scritte sono solo grafica.
-const REGOLE=[{id:'normale',nome:'Normale',d:'Le regole di sempre.'},
- {id:'vampiro',nome:'Vampiro',d:'La vita di tutti e due cala da sola: ogni colpo a segno te ne ridà una parte. Chi scappa si spegne.'},
- {id:'bomba',nome:'Bomba',d:'Uno dei due ha la bomba addosso: colpisci l\'altro per passargliela. Allo scadere esplode.'},
- {id:'teste',nome:'Teste giganti',d:'Stesse regole, teste enormi.'},
- {id:'casuale',nome:'Casuale',d:'A ogni round esce una modalità diversa, a sorpresa.'}];
+const REGOLE=[{id:'normale',nome:'Normale',d:'Incontro classico: vince chi arriva a 3 round'},
+ {id:'vampiro',nome:'Vampiro',d:'La vita cala da sola: colpisci per riprenderla'},
+ {id:'bomba',nome:'Bomba',d:'Colpisci per passare la bomba prima che scoppi'},
+ {id:'teste',nome:'Teste giganti',d:'Incontro classico, ma con teste enormi'},
+ {id:'casuale',nome:'Casuale',d:'A ogni round una modalità a sorpresa'}];
 const REG={sel:'normale',seed:0,cur:'normale',hp:[100,100],b:null,heal:[0,0],ht:[-99,-99],d:[],pos:null};
 try{const v=localStorage.getItem('cafRegola');if(REGOLE.some(r=>r.id===v))REG.sel=v}catch(e){}
 const regola=()=>REG.cur,regNome=id=>(REGOLE.find(r=>r.id===id)||REGOLE[0]).nome;
@@ -71,5 +71,5 @@ const regSig=()=>REG.cur+(REG.ht[0]+50>tick?REG.heal[0]+'a'+((tick-REG.ht[0])>>2
 function regHud(g){if(REG.cur==='normale')return;g.textAlign='center';g.font='700 15px Impact,"Arial Narrow",sans-serif';g.lineWidth=4;g.lineJoin='round';g.strokeStyle='rgba(10,3,3,.9)';const n=regNome(REG.cur).toUpperCase();g.strokeText(n,W/2,94);g.fillStyle='#ffb45a';g.fillText(n,W/2,94);
  if(REG.cur==='vampiro')for(let i=0;i<2;i++){const a=tick-REG.ht[i];if(a<0||a>50)continue;g.globalAlpha=Math.min(1,(50-a)/16);g.font='700 30px Impact,"Arial Narrow",sans-serif';g.lineWidth=6;g.strokeText('+'+REG.heal[i],i?760:520,52-a*.0);g.fillStyle='#ff4a5a';g.fillText('+'+REG.heal[i],i?760:520,52);g.globalAlpha=1}}
 // ---------- schermata di scelta ----------
-const REGICO={normale:'<path d="M25 54V36c0-13 8-20 20-20s19 8 19 19c0 7-3 11-7 15v4z"/><path d="M25 45c-9-1-10-15 0-15 5 0 8 4 13 4M42 34h9"/><path d="M26 54h30v12H26z"/>',vampiro:'<path d="M14 26c8 8 44 8 52 0-2 14-8 20-26 20S16 40 14 26z"/><path d="M27 42l4 18 6-15M53 42l-4 18-6-15"/><path d="M49 66c0 3-4 3-4 0 0-2 2-5 2-5s2 3 2 5z"/>',bomba:'<circle cx="37" cy="47" r="19"/><path d="M48 31l6-7M54 24c4-6 10-4 11 1M66 18l4-4M68 26h6M60 12l1-5"/><path d="M27 42c2-5 5-7 9-8"/>',teste:'<path d="M40 8c17 0 24 11 22 24-2 12-10 20-22 20S20 44 18 32C16 19 23 8 40 8z"/><path d="M31 28h2M47 28h2M33 40c4 3 10 3 14 0M34 52v6l-10 6v8M46 52v6l10 6v8M34 72h12"/>',casuale:'<path d="M18 26 40 14l22 12v26L40 66 18 52z M18 26l22 12 22-12M40 38v28"/><path d="M40 25h.1M27 42h.1M31 52h.1M50 41h.1M54 50h.1M50 53h.1" stroke-width="6"/>'};
-function fillReg(){const a=document.getElementById('mosel');a.textContent='';REGOLE.forEach((r,i)=>{const b=document.createElement('button');b.className='card';b.dataset.i=i;b.innerHTML='<div class="por"><svg viewBox="0 0 80 80" aria-hidden="true">'+REGICO[r.id]+'</svg></div>';const s=document.createElement('span');s.className='nm';s.textContent=r.nome;b.append(s);b.onclick=()=>{SEL.cur[3]=i;selConfirm()};b.onmouseenter=()=>{if(SEL.cur[3]!==i){SEL.cur[3]=i;drawSel()}};a.append(b)})}
+// icone e titolo disegnati da Lorenzo (img/modo_*.webp)
+function fillReg(){const a=document.getElementById('mosel');a.textContent='';REGOLE.forEach((r,i)=>{const b=document.createElement('button'),im=new Image(),s=document.createElement('span');b.className='card modo';b.dataset.i=i;im.src='img/modo_'+r.id+'.webp';im.alt=r.nome;im.width=454;im.height=306;s.textContent=r.d;b.append(im,s);b.onclick=()=>{SEL.cur[3]=i;selConfirm()};b.onmouseenter=()=>{if(SEL.cur[3]!==i){SEL.cur[3]=i;drawSel()}};a.append(b)})}

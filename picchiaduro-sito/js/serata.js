@@ -118,7 +118,7 @@ function partyMark(){document.querySelectorAll('#pbtns .pbn').forEach((b,i)=>b.c
 function partyFight(){const S=SERATA;if(!S||!S.slots)return;const ps=typeof pads==='function'?pads():[];if(!ps.length&&!window.__test){PARTY.msg='Collega almeno un controller: il giocatore 1 può usare la tastiera, il giocatore 2 il controller.';partyDraw();return}
  PARTY.pending=true;partyHide();openSel();const pre=(n,pl)=>{const p=S.players[n],f=p&&favF(p);const i=f?ROSTER.findIndex(e=>e&&e.id===f):-1;if(i>=0)SEL.cur[pl]=i};pre(S.slots[0],0);PARTY.pre1=()=>pre(S.slots[1],1);drawSel()}
 // selezione: i nomi dei giocatori nel titolo, il lottatore dell'ultima volta già evidenziato, i comandi assegnati a chi ha scelto
-const _drawSel=drawSel;drawSel=function(){_drawSel.apply(this,arguments);if(PARTY.pending&&SERATA&&SERATA.slots){const st=SEL.step,t=$('seltitle');if(t)t.textContent=st===3?'Scegli la modalità':st===2?"Scegli l'arena":(st===0?'Giocatore 1 · '+SERATA.slots[0]:'Giocatore 2 · '+SERATA.slots[1])+': scegli il lottatore'}};
+const _drawSel=drawSel;drawSel=function(){_drawSel.apply(this,arguments);if(PARTY.pending&&SERATA&&SERATA.slots){const st=SEL.step,t=$('seltitle');if(t)t.textContent=st===2?'Scegli la modalità':st===3?"Scegli l'arena":(st===0?'Giocatore 1 · '+SERATA.slots[0]:'Giocatore 2 · '+SERATA.slots[1])+': scegli il lottatore'}};
 const _selConfirm=selConfirm;selConfirm=function(pk){if(!PARTY.pending)return _selConfirm.apply(this,arguments);const st=SEL.step;if(st===0)PARTY.dev=[pk==null?null:pk,null];
  if(st===1){mode='2p'}
  const r=_selConfirm.apply(this,arguments);

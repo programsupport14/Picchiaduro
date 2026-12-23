@@ -128,8 +128,11 @@ const RGIMG=new Image();RGIMG.src='img/incazzati.webp';
 const FNIMG=new Image();FNIMG.src='img/fila.webp';
 function rageArt(c){const w=document.getElementById('wrap');if(!w||window.__noTit)return;const e=document.createElement('div');e.className='rage '+(c===p2?'dx':'sx');const im=RGIMG.cloneNode();im.alt='';e.append(im);w.append(e);setTimeout(()=>e.remove(),1700)}
 // barra dei raggi X e stato di RAGE accanto al nome
-function xrHud(g){for(const[c,x,fl]of[[p1,40,0],[p2,1240,1]]){const w=250,q=Math.min(1,(c.xr||0)/100),X=fl?x-w:x,full=q>=1,bl=full&&((tick>>3)&1);g.fillStyle='rgba(10,5,5,.82)';g.fillRect(X-3,97,w+6,14);const G2=g.createLinearGradient(0,100,0,108);G2.addColorStop(0,full?(bl?'#ffffff':'#bfe6ff'):'#7fb6ff');G2.addColorStop(1,full?'#4fb4ff':'#2b55b8');g.fillStyle=G2;g.fillRect(fl?x-w*q:X,100,w*q,8);
-  g.fillStyle='rgba(10,5,5,.9)';for(let i=1;i<3;i++)g.fillRect(X+w*i/3-1,100,2,8);g.font='700 15px Impact,"Arial Narrow",sans-serif';g.textAlign=fl?'right':'left';g.fillStyle=full?(bl?'#fff':'#9fd8ff'):'rgba(255,255,255,.7)';
-  const ps=pads().length,cpu=c===p2&&(mode==='cpu'||mode==='train');g.fillText(full&&!cpu?'RAGGI X  '+(c===p2&&mode==='2p'||ps?'L2 + R2':keyName((CFG.k.xray||[])[0])):'RAGGI X',fl?x-w-10:X+w+10,109);
+const RXIMG=new Image();RXIMG.src='img/raggix.webp';RXIMG.onload=FNIMG.onload=()=>{HUDSIG=''};
+function xrHud(g){for(const[c,x,fl]of[[p1,40,0],[p2,1240,1]]){const w=170,q=Math.min(1,(c.xr||0)/100),X=fl?x-w:x,full=q>=1,bl=full&&((tick>>3)&1);g.fillStyle='rgba(10,5,5,.82)';g.fillRect(X-3,97,w+6,14);const G2=g.createLinearGradient(0,100,0,108);G2.addColorStop(0,full?(bl?'#ffffff':'#bfe6ff'):'#7fb6ff');G2.addColorStop(1,full?'#4fb4ff':'#2b55b8');g.fillStyle=G2;g.fillRect(fl?x-w*q:X,100,w*q,8);
+  g.fillStyle='rgba(10,5,5,.9)';for(let i=1;i<3;i++)g.fillRect(X+w*i/3-1,100,2,8);
+  // «RAGGI X!» (disegno di Lorenzo): spenta mentre la barra si carica, accesa e pulsante quando il colpo è pronto; accanto i tasti
+  if(RXIMG.naturalWidth){const h=full?(bl?47:44):40,iw=h*RXIMG.naturalWidth/RXIMG.naturalHeight,cx=x+(fl?-1:1)*(w+68);g.globalAlpha=full?1:.5;g.drawImage(RXIMG,cx-iw/2,104-h/2,iw,h);g.globalAlpha=1}
+  const ps=pads().length,cpu=c===p2&&(mode==='cpu'||mode==='train');if(full&&!cpu){g.font='700 16px Impact,"Arial Narrow",sans-serif';g.textAlign=fl?'right':'left';g.lineWidth=4;g.lineJoin='round';g.strokeStyle='rgba(8,8,14,.9)';const t=c===p2&&mode==='2p'||ps?'L2 + R2':keyName((CFG.k.xray||[])[0]),tx=fl?x-w-138:x+w+138;g.strokeText(t,tx,110);g.fillStyle=bl?'#fff':'#bfe6ff';g.fillText(t,tx,110)}
   // «Fila ncucchiati!» (disegno di Lorenzo) accanto al nome finché dura
-  if(c.rage>tick&&!c.ko&&FNIMG.naturalWidth){const h=64*(1+.04*Math.sin((tick>>3)*1.571)),w2=h*FNIMG.naturalWidth/FNIMG.naturalHeight;g.font='700 19px Impact,"Arial Narrow",sans-serif';const nw=g.measureText(c.name).width,x0=Math.max(nw+16,w+96);g.drawImage(FNIMG,fl?x-x0-w2:x+x0,112-h/2,w2,h)}}}
+  if(c.rage>tick&&!c.ko&&FNIMG.naturalWidth){const h=(full?56:62)*(1+.04*Math.sin((tick>>3)*1.571)),w2=h*FNIMG.naturalWidth/FNIMG.naturalHeight;const x0=w+(full?196:140);g.drawImage(FNIMG,fl?x-x0-w2:x+x0,120-h/2,w2,h)}}}
