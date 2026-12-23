@@ -15,7 +15,7 @@ function sampleClip(cl,f,out,root){const n=cl.n;let i0,i1;if(cl.loop){f=((f%n)+n
  for(const k of AK){anQ1.fromArray(cl.q[k],i0*4);anQ2.fromArray(cl.q[k],i1*4);out[k].copy(anQ1).slerp(anQ2,u)}
  const r=cl.root;root.set(r[i0*3]+(r[i1*3]-r[i0*3])*u,r[i0*3+1]+(r[i1*3+1]-r[i0*3+1])*u,r[i0*3+2]+(r[i1*3+2]-r[i0*3+2])*u)}
 // mosse col motion capture: il picco della clip cade nel fotogramma logico in cui il colpo va a segno
-const MOVECLIP={montanteV:{c:'montante',hit:10},lanterna:{c:'special',hit:12},flykick:{c:'flykick',lin:1},combo:{c:'combo',lin:1},jab:{c:'jabB',hit:5},cross:{c:'montante',hit:11},spazzata:{c:'spazzata',hit:20},special:{c:'special',hit:13},kick:{c:'kick',hit:12},spartan:{c:'spartan',hit:20},stagger:{c:'colpito',lin:1}};
+const MOVECLIP={montanteV:{c:'montante',hit:10},lanterna:{c:'special',hit:12},flykick:{c:'flykick',lin:1},combo:{c:'combo',lin:1},jab:{c:'jabB',hit:5},cross:{c:'montante',hit:11},xray:{c:'special',hit:13},spazzata:{c:'spazzata',hit:20},special:{c:'special',hit:13},kick:{c:'kick',hit:12},spartan:{c:'spartan',hit:20},stagger:{c:'colpito',lin:1}};
 const moveLen=id=>MOVES[id].keys.reduce((a,k)=>a+k[0],0);
 const herm=(p0,p1,m0,m1,L,x)=>{const u=x/L,u2=u*u,u3=u2*u;return(2*u3-3*u2+1)*p0+(u3-2*u2+u)*L*m0+(-2*u3+3*u2)*p1+(u3-u2)*L*m1};
 // come nei picchiaduro: caricamento breve, schiocco fino al punto di contatto, posa finale TENUTA (HOLD), poi rientro morbido
@@ -68,7 +68,7 @@ const qLog=(q,o)=>{let w=q.w,x=q.x,y=q.y,z=q.z;if(w<0){w=-w;x=-x;y=-y;z=-z}const
 const qExp=(v,o)=>{const a=v.length();if(a<1e-7)return o.set(0,0,0,1);const s=Math.sin(a/2)/a;return o.set(v.x*s,v.y*s,v.z*s,Math.cos(a/2))};
 const WG={b:.82,f:.6},TGW=newPose(),gHip=new THREE.Vector3(),TGP=newPose(),pHip=new THREE.Vector3(),inQ=new THREE.Quaternion(),inV=new THREE.Vector3(),inV2=new THREE.Vector3();
 const qy=new THREE.Euler(0,0,0,'YXZ'),RX=new THREE.Quaternion(),RX2=new THREE.Quaternion(),GRD=newPose(),FIN=newPose(),TGT=newPose(),tHip=new THREE.Vector3(),fHip=new THREE.Vector3();
-const PWM={jab:.94,cross:.9,special:.88};
+const PWM={xray:.9,jab:.94,cross:.9,special:.88};
 // guardie (dal video): 0 pugile; 1 mano avanti bassa e distesa, dietro il gomito alto e il pugno carico; 2 mano avanti aperta a mezza altezza, l'altra al fianco; 3 avambraccio avanti alto
 const GST=[[[.22,-.64,.74],[-.14,.72,.66],[.3,-.82,.42],[-.3,.86,.3]],[[.16,-.74,.62],[-.04,-.02,1],[.84,-.42,-.2],[-.72,.5,.5]],[[.34,-.66,.66],[-.12,.3,.94],[.52,-.8,-.22],[-.2,.12,.97]],[[.2,-.34,.92],[-.3,.84,.44],[.36,-.86,.3],[-.28,.5,.82]]];
 const GSTI={giacca:1,slimalex:2,chef:0,medico:3,ember:2,guardia:0,street:3,simba:1,alchimista:2,casual:0,disco:3,perna:0,mastro:3,mattia:2,massimo:0,peppone:0,mario:3,tano:1,damiano:1,simone:2,lillo:3,mattityahu:1};
@@ -89,7 +89,7 @@ function animLayer(c,R,M,PROC,px,py,pz){
   else if(c.m==='ko'){if(!A.rag)A.rag=ragInit(c,R);if(A.rag)src='rag'}
   else if(c.m&&MOVECLIP[c.m]){const mc=MOVECLIP[c.m];clip=MOCAP[mc.c];{const L=moveLen(c.m);f=mc.lin?c.t/L*(clip.n-1):warpT(c.t,L,mc.hit,clip);fp=mc.lin?(c.t-1)/L*(clip.n-1):warpT(c.t-1,L,mc.hit,clip)}src=mc.c+'#'+c.mseq;A.blend=c.m==='jab'||c.m==='special'?8:5}
   // lanciato in aria, a terra e in piedi: la caduta vera della clip Meshy «Backflip and Rise» (14→44 volo, 44→56 a terra, 56→80 si rialza); il volo segue la velocità logica
-  else if((c.m==='lancio'||c.m==='aterra'||c.m==='rialzo')&&MOCAP.caduta){clip=MOCAP.caduta;if(c.m==='lancio'){if(A.cq!==c.mseq){A.cq=c.mseq;A.v0=Math.max(3,-c.vy);A.vl=Math.sqrt(A.v0*A.v0+1.64*Math.max(0,-c.y))}const p=Math.max(0,Math.min(1,(c.vy+A.v0)/(A.v0+A.vl)));A.cp=p;f=14+30*p;fp=Math.max(14,f-30*.82/(A.v0+A.vl));src='cad'+c.mseq;A.blend=6}else if(c.m==='aterra'){f=44+12*Math.min(1,c.t/33);fp=f-.36;A.cp=1;src='cadG';A.blend=5}else{f=56+24*Math.min(1,c.t/19);fp=f-1.2;A.cp=1;src='cadG';A.blend=5}}
+  else if((c.m==='lancio'||c.m==='aterra'||c.m==='rialzo')&&MOCAP.caduta){clip=MOCAP.caduta;if(c.m==='lancio'){if(A.cq!==c.mseq){A.cq=c.mseq;A.v0=Math.max(3,-c.vy);A.vl=Math.sqrt(A.v0*A.v0+(PAZZI.luna?.76:1.64)*Math.max(0,-c.y))}const p=Math.max(0,Math.min(1,(c.vy+A.v0)/(A.v0+A.vl)));A.cp=p;f=14+30*p;fp=Math.max(14,f-30*.82/(A.v0+A.vl));src='cad'+c.mseq;A.blend=6}else if(c.m==='aterra'){f=44+12*Math.min(1,c.t/33);fp=f-.36;A.cp=1;src='cadG';A.blend=5}else{f=56+24*Math.min(1,c.t/19);fp=f-1.2;A.cp=1;src='cadG';A.blend=5}}
   else if(!c.m||c.m==='hurt'){
    if(c.y<0){if(!A.air){A.air=tick;A.jd=Math.abs(c.vx)>1?Math.sign(c.vx*c.f):0}clip=MOCAP.jump;f=Math.min(clip.n-1,(tick-A.air)/40*(clip.n-1));fp=f-(clip.n-1)/40;src='jump'+A.air;A.blend=6}
    else{if(A.air){A.land=tick;A.air=0}if(!(c.block&&!c.m))A.bk=0;
@@ -161,7 +161,7 @@ function animLayer(c,R,M,PROC,px,py,pz){
   if(r0&&!r0.blk&&B.t!==r0.tick&&tick-r0.tick<5){B.n=tick-B.t<45?B.n+1:1;B.t=r0.tick;const s=(r0.side>0?-1:.8)*c.f,k=.6+.55*r0.mag,h=r0.hv;// la testa colpita gira DALL'ALTRA parte rispetto a chi colpisce, poi il busto si piega in quella direzione
    // busto avanti, girato, inclinato; bacino indietro e giù; collo; braccia che volano; braccia sulla pancia
    let G=r0.zone===0?(h?[.55,s*1.25,s*.3,-.12,-.08,.22,s*.5,1,0]:B.n>1?[.38,s*1.05,s*.2,-.11,-.05,.12,s*.45,.6,.1]:[-.12,s*.8,s*.22,-.08,-.02,-.3,s*.6,.6,0]):r0.zone===1?(h?[1.02,s*.32,-s*.12,-.21,-.1,.42,0,.1,1]:[.66,s*.22,-s*.08,-.13,-.05,.32,0,.1,.85]):[.62,-s*.35,0,-.1,-.13,.1,0,.45,.1];B.g=G.map(v=>v*k);if(B.n>1&&G[0]>0)B.v[0]-=.1}
-  for(let q=0;q<dt;q++)for(let i=0;i<9;i++){const tg=hot&&B.g?B.g[i]:0;B.v[i]+=(tg-B.d[i])*(hot?.3:.05)-B.v[i]*(hot?.56:.4);B.d[i]+=B.v[i]}
+  const rk=c.rbk||1;for(let q=0;q<dt;q++)for(let i=0;i<9;i++){const tg=hot&&B.g?B.g[i]:0;B.v[i]+=rk*((tg-B.d[i])*(hot?.3:.05)-B.v[i]*(hot?.56:.4));B.d[i]+=B.v[i]*rk}
   const D=B.d;if(src!=='rag'&&!c.fpose&&Math.abs(D[0])+Math.abs(D[1])+Math.abs(D[7])+Math.abs(D[8])>.004){RX.setFromEuler(qy.set(D[0]*.2,D[1]*.42,0,'YXZ'));FIN.hips.premultiply(RX);RX.setFromEuler(qy.set(D[0],D[1],D[2],'YXZ'));for(const k of['spine','neck','head'])FIN[k].premultiply(RX);
    // le braccia restano un po' indietro rispetto al busto (inerzia) e si aprono; sui colpi alla pancia si chiudono sullo stomaco
    RX.setFromEuler(qy.set(D[0]*.6,D[1]*.8,D[2]*.6,'YXZ'));for(const sd of'RL'){FIN['u'+sd].premultiply(RX);FIN['l'+sd].premultiply(RX);const sg=sd==='R'?-1:1,fl2=Math.max(0,D[7]),be=Math.max(0,Math.min(1,D[8]));
