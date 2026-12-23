@@ -174,13 +174,13 @@ function update(c,o){const i=c.inp,BS=c.bstun>0;c.flash=Math.max(0,c.flash-1);if
  c.block=BS;if(state==='fight'&&!c.ko&&!busy(c)&&!BS){c.f=o.x>=c.x?1:-1;const air=c.y<0;c.crouch=!air&&i.down;c.block=!!i.block&&!air;
   if(!air){const pv=c.vx;c.vx=0;const fw=c.pfw,bk=c.pbk;if(c.dreq&&!(c.dash>0)&&!(c.fdash>0)&&!c.crouch&&!c.block){c.dash=13;c.dashT=tick}if(c.ffw&&!(c.dash>0)&&!(c.fdash>0)&&!c.crouch&&!c.block){c.fdash=10;c.dashT=tick}c.ffw=0;
    if(c.dash>0){c.dash--;c.vx=-c.f*(4+c.dash*.95);c.block=false}else if(c.fdash>0){c.fdash--;c.vx=c.f*(5+c.fdash*1.3);c.block=false}else if(!c.crouch&&!c.block){if(fw)c.vx=c.f*(c.run?9.2:5.2);else if(bk)c.vx=-c.f*4.2}if(!(c.dash>0)&&!(c.fdash>0)&&Math.abs(pv)<10)c.vx=pv+(c.vx-pv)*(Math.abs(c.vx)>Math.abs(pv)?.38:.5)
-   if(i.up&&!c.block&&!(c.dash>0)&&!(c.fdash>0)){c.vy=PAZZI.luna?-14.5:-16.5;c.vx=fw?c.f*(c.run?8.8:6.6):bk?-c.f*6:0}}}
+   if(i.up&&!c.block&&!(c.dash>0)&&!(c.fdash>0)){c.vy=-16.5;c.vx=fw?c.f*(c.run?8.8:6.6):bk?-c.f*6:0}}}
  // slancio: un colpo partito camminando o correndo in avanti si porta dietro la velocità (si attacca avanzando, invece di fermarsi di colpo);
  // tenendo avanti durante la preparazione del colpo si avanza ancora un poco. Solo per i colpi, non per i colpi subiti.
  else if(c.y===0&&!c.ko){const M=c.m&&MOVES[c.m],off=M&&M.hit&&c.m!=='hurt'&&c.m!=='stagger'&&c.m!=='ko'&&c.m!=='dizzy',far=(o.x-c.x)*c.f>170;
   if(off&&far&&(c.carry>.6||(c.pfw&&c.t<M.hit.from))){c.vx=c.f*Math.max(c.carry||0,c.pfw&&c.t<M.hit.from?2.8:0);c.carry=(c.carry||0)*.88}else{c.carry=0;c.vx*=.74}}
  else if(c.ko&&c.y===0)c.vx*=.88;
- c.x+=c.vx;if(c.y<0||c.vy<0){c.vy+=PAZZI.luna?.38:.82;c.y+=c.vy;if(c.y>=0){c.y=0;c.vy=0;c.vx=0;if(c.m==='lancio'&&!c.ko){start(c,'aterra');shake=Math.max(shake,7);sfx('thud');dust(c.x,8)}else if(c.m==='muro'){c.m=null}}}
+ c.x+=c.vx;if(c.y<0||c.vy<0){c.vy+=.82;c.y+=c.vy;if(c.y>=0){c.y=0;c.vy=0;c.vx=0;if(c.m==='lancio'&&!c.ko){start(c,'aterra');shake=Math.max(shake,7);sfx('thud');dust(c.x,8)}else if(c.m==='muro'){c.m=null}}}
  if(c.m==='lancio'&&!c.wb&&Math.abs(c.vx)>3.5&&(c.x<92||c.x>AW-92)){c.wb=1;c.vx=-c.vx*.5;c.vy=Math.min(c.vy,-8);shake=Math.max(shake,12);sfx('kickH');spark(c.x<900?92:AW-92,GROUND-260+c.y,c.x<900?1:-1,0);if(typeof wallHit==='function')wallHit(c)}
  if(state!=='passaggio'&&state!=='raggix'){c.x=Math.max(90,Math.min(AW-90,c.x));if(!c.ko&&!o.ko&&!c.gone&&!o.gone)c.x=Math.max(o.x-860,Math.min(o.x+860,c.x))}
  let target,kfp=null;
