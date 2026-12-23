@@ -4,7 +4,7 @@
 const XRP=[{b:'braccio',pct:38,m:'montanteV',hit:10,gap:352,dmg:22,zone:1,z:2.15,yaw:.1,g:[.2,.1,.1,-.05,-.08,.06,0,0,0]},
  {b:'gamba',pct:37,m:'spartan',hit:20,gap:318,dmg:22,zone:2,z:2.3,yaw:.12,g:[.62,.1,.24,-.06,-.17,.2,0,.35,0]},
  {b:'schiena',pct:17,m:'spartan',hit:20,gap:292,dmg:28,zone:1,z:1.95,yaw:.1,g:[-.42,0,0,.13,-.04,-.34,0,.6,0]},
- {b:'cranio',pct:8,m:'jab',hit:5,gap:338,dmg:32,zone:0,z:2.6,yaw:-.1,g:null}],XRC=26,XRE=74;
+ {b:'cranio',pct:8,m:'jab',hit:5,gap:270,dmg:32,zone:0,z:2.15,yaw:-.1,g:null}],XRC=26,XRE=74;
 const XRS={on:false,u:0,a:null,v:null,brk:0,chips:[],mats:null,H:null,P:new THREE.Vector3(),force:null};
 // ---------- logica ----------
 function xrGain(c,n){if(c)c.xr=Math.min(100,(c.xr||0)+n*(c.rage>tick?1.25:1))}
@@ -61,18 +61,19 @@ function xrMove(s){const X=XRS,a=X.a,v=X.v,H=X.H,f=X.dir,A=a.rig.B,V=v.rig.B;if(
  if(H.b==='braccio'&&s>=11&&X.wr)ikSet(v,X.sd,SM(11,20,s)*(1-SM(58,72,s)),()=>_xq0.copy(X.wr).setY(X.wr.y+(X.brk?30*(1-Math.exp(-(s-XRC)/9)):0)),new THREE.Vector3(0,-1,.3))
  if(H.b==='braccio'||H.b==='cranio'){// pugno teso sul punto dell'osso: sulla guardia (avambraccio) o in testa
   if(s===12)X.hand=(f>0)===(XHS[H.m]>0)?'R':'L';
-  if(X.hand&&s<74){if(!X.brk||!X.pt)X.pt=H.b==='braccio'?X.P.clone():(V.head||V.neck).getWorldPosition(new THREE.Vector3()).add(_xw.set(0,30,6));const up=H.b==='braccio',g=xrGo(s,13,up?150:120,up?84:9,up?8:5),pt=X.pt;X.go=X.brk?g:0;
-   ikSet(a,X.hand,SM(12,22,s)*(1-SM(46,66,s)),()=>up?new THREE.Vector3(pt.x-f*(12-Math.min(0,g)*.25),pt.y-40+g,pt.z+6):new THREE.Vector3(pt.x+f*(g-30),pt.y+Math.min(0,g)*.12,pt.z+4),up?new THREE.Vector3(-f*.35,-1,.25):new THREE.Vector3(-f*.2,-.7,.6))}}
+  if(X.hand&&s<74){if(!X.brk||!X.pt)X.pt=H.b==='braccio'?X.P.clone():(V.head||V.neck).getWorldPosition(new THREE.Vector3()).add(_xw.set(0,30,6));const up=H.b==='braccio',g=xrGo(s,13,up?150:120,up?84:15,up?8:5),pt=X.pt;X.go=X.brk?g:0;
+   ikSet(a,X.hand,SM(12,22,s)*(1-SM(46,66,s)),()=>up?new THREE.Vector3(pt.x-f*(12-Math.min(0,g)*.25),pt.y-40+g,pt.z+6):new THREE.Vector3(pt.x+f*(g-21),pt.y+Math.min(0,g)*.12,pt.z+4),up?new THREE.Vector3(-f*.35,-1,.25):new THREE.Vector3(-f*.2,-.7,.6))}}
  else if(s===12)X.foot=(f>0)===(XHS[H.m]>0)?'R':'L';
- xrBone(v.rig,XB);X.P.copy(XB.p);const q=X.P,dx={braccio:20,gamba:30,schiena:70,cranio:24}[H.b],dy={braccio:-4,gamba:60,schiena:10,cranio:-34}[H.b];
- if(s===0)CUT(q.x-f*dx,q.y+dy,H.z,{free:1,yaw:f*H.yaw,pitch:.02,fov:30,dol:.0011,orb:f*.0016,dof:0});else{const c=cam.shot;if(c){const e=s<XRC?.2:.06;c.snap=false;c.ease=s<XRC?.3:.14;c.x+=(q.x-f*dx-c.x)*e;c.h+=(q.y+dy-c.h)*e}}}
+ xrBone(v.rig,XB);X.P.copy(XB.p);const q=X.P,dx={braccio:20,gamba:30,schiena:70,cranio:62}[H.b],dy={braccio:-4,gamba:60,schiena:10,cranio:-62}[H.b];
+ if(s===0)CUT(q.x-f*dx,q.y+dy,H.z,{free:1,yaw:f*H.yaw,pitch:.02,fov:30,dol:.0011,orb:f*.0016,dof:0});else{const c=cam.shot;if(c){const e=s<XRC?.2:.06;c.snap=false;c.ease=s<XRC?.3:.14;c.x+=(q.x-f*dx-c.x)*e;c.h+=(q.y+dy-c.h)*e;// al contatto la telecamera scatta addosso alla frattura, si inclina e poi riprende fiato
+   const u=s-XRC,pk=u<0?0:u<4?u/4:u<26?1:1-SM(26,44,u);c.z=H.z*(1+.34*pk+.05*SM(8,XRC,s));c.roll=f*.055*pk;if(u>=0&&u<5)c.ease=.42}}}
 // gamba che calcia portata sul punto vero (due ossa, dopo la posa)
 const _xc2=new THREE.Vector3(),_xq1=new THREE.Quaternion(),_xq2=new THREE.Quaternion(),_xc=new THREE.Vector3(),_xd=new THREE.Vector3(),_xf=new THREE.Vector3();
 function xrTurn(b,from,to){_xq1.setFromUnitVectors(from,to);b.parent.getWorldQuaternion(_xq2);b.quaternion.premultiply(_xq2.clone().invert().multiply(_xq1).multiply(_xq2));b.updateMatrixWorld(true)}
 function xrLeg(R,sd,T,w,pole){const B=R.B,t=B['t'+sd],k=B['s'+sd],n=B['f'+sd];if(!t||!k||!n||w<=0)return;const H=t.getWorldPosition(new THREE.Vector3()),K=k.getWorldPosition(new THREE.Vector3()),F=n.getWorldPosition(new THREE.Vector3()),G=F.clone().lerp(T,w),a=H.distanceTo(K),b=K.distanceTo(F),D=G.clone().sub(H),d=Math.min(a+b-.5,D.length());D.normalize();const pl=K.clone().sub(H);pl.addScaledVector(D,-pl.dot(D));if(pl.lengthSq()<1)pl.set(0,1,0).addScaledVector(D,-D.y);pl.normalize();if(pole){pl.lerp(pole,Math.min(1,w*1.4));pl.addScaledVector(D,-pl.dot(D)).normalize()}const x=(a*a-b*b+d*d)/(2*d),h=Math.sqrt(Math.max(0,a*a-x*x)),N=H.clone().addScaledVector(D,x).addScaledVector(pl,h);
  xrTurn(t,_xc.copy(K).sub(H).normalize(),_xd.copy(N).sub(H).normalize());k.getWorldPosition(K);n.getWorldPosition(F);xrTurn(k,_xc.copy(F).sub(K).normalize(),_xd.copy(H).addScaledVector(D,d).sub(K).normalize())}
 // materiale delle ossa: oltre il piano della frattura (bordo frastagliato) il pezzo ruota e si scosta, di netto; il resto non si muove
-function xrMat(M0){const U={uP:{value:new THREE.Vector3()},uN:{value:new THREE.Vector3(0,1,0)},uX:{value:new THREE.Vector3(1,0,0)},uO:{value:new THREE.Vector3()},uA:{value:0},uS:{value:-1},uK:{value:0},uW:{value:16}},m=new THREE.MeshStandardMaterial({map:M0.map||null,color:0xf3efe2,emissive:0x9fc6ff,emissiveIntensity:.32,roughness:.55,side:THREE.DoubleSide});
+function xrMat(M0){const U={uP:{value:new THREE.Vector3()},uN:{value:new THREE.Vector3(0,1,0)},uX:{value:new THREE.Vector3(1,0,0)},uO:{value:new THREE.Vector3()},uA:{value:0},uS:{value:-1},uK:{value:0},uW:{value:16}},m=new THREE.MeshStandardMaterial({map:M0.map||null,color:0xf3efe2,emissive:0x9fc6ff,emissiveIntensity:.42,roughness:.5,side:THREE.DoubleSide});
  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);sh.vertexShader=sh.vertexShader.replace('#include <common>',`#include <common>
 attribute float aSet;varying float vSd;varying float vD;uniform vec3 uP,uN,uX,uO;uniform float uA,uS,uK,uW;
 vec3 xrot(vec3 v,vec3 k,float a){float c=cos(a),s=sin(a);return v*c+cross(k,v)*s+k*dot(k,v)*(1.-c);}`).replace('#include <project_vertex>',`vec4 xw=modelMatrix*vec4(transformed,1.);float mb=uS>5.5?((aSet>2.5&&aSet<4.5)?0.:1.):(abs(aSet-uS)<.5?1.:0.);
@@ -89,7 +90,7 @@ function xrPrep(){const R=SKX.R;if(!R||XRS.sm)return!!XRS.sm;XRS.sm=[];R.G.trave
  XRS.hot=new THREE.Sprite(new THREE.SpriteMaterial({map:c,transparent:true,depthTest:false,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false}));XRS.hot.visible=false;XRS.hot.renderOrder=30;scene.add(XRS.hot);
  const cg=new THREE.TetrahedronGeometry(1);XRS.cm=new THREE.InstancedMesh(cg,new THREE.MeshStandardMaterial({color:0xf4ecd8,emissive:0x6f86a8,emissiveIntensity:.35,roughness:.6}),90);XRS.cm.count=0;XRS.cm.frustumCulled=false;scene.add(XRS.cm);if(typeof fire3Init==='function')fire3Init();return true}
 function xrLoad(){skelLoad().then(()=>{try{xrPrep()}catch(e){console.warn('raggi X',e)}try{fuoWarm()}catch(e){console.warn('fiamme',e)}})}
-function xrChips(){const X=XRS;if(!X.v||!X.v.rig.B)return;xrBone(X.v.rig,XB);const p=XB.p;for(let k=0;k<11;k++){const a=Math.random()*6.283,sp=1+Math.random()*3.4;X.chips.push({x:p.x,y:p.y,z:p.z+6,vx:Math.cos(a)*sp+XB.f.x*2,vy:Math.random()*3.4+XB.f.y,vz:Math.sin(a)*sp*.8,r:.8+Math.random()*Math.random()*2.8,a:Math.random()*6,b:Math.random()*6,wa:(Math.random()-.5)*.5,wb:(Math.random()-.5)*.5,l:60})}gush([p.x,GROUND-p.y],10,5,X.dir*2)}
+function xrChips(){const X=XRS;if(!X.v||!X.v.rig.B)return;xrBone(X.v.rig,XB);const p=XB.p;for(let k=0;k<26;k++){const a=Math.random()*6.283,sp=1+Math.random()*3.4;X.chips.push({x:p.x,y:p.y,z:p.z+6,vx:Math.cos(a)*sp+XB.f.x*2,vy:Math.random()*3.4+XB.f.y,vz:Math.sin(a)*sp*.8,r:.8+Math.random()*Math.random()*2.8,a:Math.random()*6,b:Math.random()*6,wa:(Math.random()-.5)*.5,wb:(Math.random()-.5)*.5,l:60})}gush([p.x,GROUND-p.y],24,6,X.dir*2.6)}
 function xrGhost(v,on){const X=XRS;if(on){if(X.mats)return;X.mats=[];for(const m of v.rig.mats){X.mats.push({m,t:m.transparent,o:m.opacity,d:m.depthWrite,c:m.color.clone()});m.transparent=true;m.depthWrite=false;m.color.setRGB(.28,.5,.95)}}else if(X.mats){for(const q of X.mats){q.m.transparent=q.t;q.m.opacity=q.o;q.m.depthWrite=q.d;q.m.color.copy(q.c)}X.mats=null}}
 function xrOff(){const X=XRS;xrGhost(null,false);if(X.back){X.back.visible=false;X.hot.visible=false;X.cm.count=0}X.chips=[];if(X.sm)for(const q of X.sm)q.o.material=q.m0;if(typeof SKX!=='undefined'&&SKX.R&&X.v&&state!=='fatality')skelPose(X.v,false);X.k=0}
 // lo scheletro prende la posa ESATTA del corpo (stesso stato dell'animazione, poi ogni osso allineato a quello vero): prima aveva una sua animazione e le ossa uscivano dal corpo
@@ -103,7 +104,7 @@ function xrSkel(v){const R=SKX.R,B=v.rig.B,S=R.B,r0=v.rig,A=v.A,pv={},ph=A&&A.pr
 function xrDraw(){const X=XRS;if(state!=='raggix'||!X.v||!X.H||!xrPrep())return;const s=Math.max(0,X.u),v=X.v,H=X.H,f=X.dir;
  if(X.foot&&X.a.rig.B.spine){const lg=H.b==='gamba',w=SM(12,XRC,s)*(1-SM(50,74,s)),g=xrGo(s,13,lg?120:90,lg?12:5,5);X.a.rig.G.updateMatrixWorld(true);if(!X.brk||!X.ft)X.ft=X.P.clone();xrLeg(X.a.rig,X.foot,_xf.set(X.ft.x+f*(g-(lg?43:74)-44*SM(XRC+8,XRC+26,s)),X.ft.y+(lg?20:-8)-Math.min(0,g)*(lg?.3:0),X.ft.z+4),w,_xc2.set(f*.35,1,.15))}
  const k=SM(8,17,s)*(1-SM(60,71,s));X.k=k;const gh=k>.01,on=gh&&k>.4;xrGhost(v,gh);if(gh)for(const q of X.mats)q.m.opacity=1-.84*k;
- X.back.visible=gh;X.back.position.set(v.x,400,-250);X.back.material.opacity=.86*k;
+ X.back.visible=gh;X.back.position.set(v.x,400,-128);X.back.material.opacity=.95*k;// il fondo scuro sta davanti a banconi e oggetti: restano solo i due lottatori e le ossa
  if(on){xrSkel(v);const S=SKX.R;
   // le ossa stanno esattamente dentro il corpo: si allinea il collo e, sull'arto colpito, si copia il punto vero (l'IK della presa è solo sul corpo)
   {const J=H.b==='gamba'?'t'+X.sd:H.b==='braccio'?'u'+X.sd:'neck',h=v.rig.B[J]||v.rig.B.head,q=S.B[J]||S.B.head;h.getWorldPosition(_xv);q.getWorldPosition(_xw);S.G.position.add(_xv.sub(_xw));S.G.updateMatrixWorld(true)}
