@@ -19,7 +19,7 @@ function legsRun(c,R,M,A,FIN,fHip,dt,on,mv,dy){
  for(const sd of'RL'){B['t'+sd].getWorldPosition(lgH);B['s'+sd].getWorldPosition(lgK);B['f'+sd].getWorldPosition(lgF);lgLen[sd]=lgH.distanceTo(lgK)+lgK.distanceTo(lgF);lgJ[sd].copy(lgH).sub(lgHW)}
  const Ln=(lgLen.R+lgLen.L)/2,cw=A.cw||0,bw=A.bw||0,W=LG.W*Ln*(LGW[id]||1)*(1+.12*cw+.06*bw),D=LG.D*Ln;
  let S=A.lg;
- if(!S||Math.abs(c.x-S.cx)>130){S=A.lg={cx:c.x,v:0,hy:null,idle:0};for(const sd of'RL'){B['f'+sd].getWorldPosition(lgF);S[sd]={x:lgF.x,z:lgF.z,y:Math.max(0,lgF.y-gy-M.J['f'+sd].y*sy),ph:0,yaw:null,st:null}}}
+ if(!S||Math.abs(c.x-S.cx)>130){S=A.lg={cx:c.x,v:0,hy:null,idle:0};for(const sd of'RL'){B['f'+sd].getWorldPosition(lgF);if(A.fin&&tick-A.fin.t<3){lgF.x=A.fin[sd].x;lgF.z=A.fin[sd].z}S[sd]={x:lgF.x,z:lgF.z,y:Math.max(0,lgF.y-gy-M.J['f'+sd].y*sy),ph:0,yaw:null,st:null}}}
  if(first)for(const sd of'RL'){const f=S[sd],q=sd===ld;f.x=c.x+c.f*(q?W*.5:-W*.5);f.z=c.zc+(q?-D:D);f.y=0;f.ph=q?0:LG.heel}
  const home=sd=>c.x+c.f*(sd===ld?W*.5:-W*.5),homeZ=sd=>c.zc+(sd===ld?-D:D),dash=c.dash>0||c.fdash>0;
  if(dt>0){const dx=(c.x-S.cx)/dt;S.cx=c.x;
