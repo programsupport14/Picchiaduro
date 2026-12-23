@@ -23,19 +23,21 @@ function colpoFix(c){const m=c.m,M=m&&MOVES[m],Z=m&&COL[m],R=c.rig,B=R&&R.B;let 
  const o=c===p1?p2:p1,HS=M.hits||[M.hit];let S=A.col;if(!S||S.q!==c.mseq)S=A.col={q:c.mseq,h:-1,sh:new THREE.Vector3(),an:null,P:null};R.G.updateMatrixWorld(true);const sy=R.G.scale.y,gy=R.G.position.y;
  // ---- piede d'appoggio inchiodato ----
  const near=c.f>0?'R':'L',far=near==='R'?'L':'R';const dt=tick-(S.t==null?tick-1:S.t);S.t=tick;
- if(COLK[m]&&c.y===0){const f=cW(c,'f'+far),kp=A.fin;if(!S.an)S.an=kp&&tick-kp.t<3?{x:kp[far].x-c.x,z:kp[far].z,cx:c.x}:{x:f.x-c.x,z:f.z,cx:c.x};
+ const kS=Array.isArray(COLK[m])?COLK[m].find(q=>c.t>=q[0]&&c.t<=q[1]):COLK[m],sup=Array.isArray(kS)&&kS[2]==='n'?near:far;if(S.su!==sup||!kS&&S.lx!=null){if(S.su!=null)S.lx=S.lz=null,S.an=null,S.u0=c.t;S.su=sup}
+ if(kS&&c.y===0){const T0=S.u0||0,f=cW(c,'f'+sup),kp=A.fin;if(!S.an)S.an=kp&&tick-kp.t<3?{x:kp[sup].x-c.x,z:kp[sup].z,cx:c.x}:{x:f.x-c.x,z:f.z,cx:c.x};
   // nei primi 5 tick il piede d'appoggio si sistema sotto il corpo (passetto di carica), poi resta inchiodato nel mondo fino alla fine del calcio
-  const L=moveLen(m),out=1-cSm((c.t-(L-9))/9),u5=cSm(c.t/5);if(c.t>=5&&S.lx==null){S.lx=f.x;S.lz=f.z}let ex,ez;if(S.lx==null){ex=(S.an.cx+S.an.x-f.x)*(1-u5);ez=(S.an.z-f.z)*(1-u5)}else{ex=S.lx-f.x;ez=S.lz-f.z}ex=Math.max(-80,Math.min(80,ex));ez=Math.max(-50,Math.min(50,ez));
-  const rest=(R.model.J?R.model.J['f'+far].y+1:.12)*sy,ey=Math.max(-46,Math.min(20,gy-sy+rest-f.y));const k=out;S.sh.x=ex*k;S.sh.z=ez*k;const hy=Math.min(0,ey+0)*k||0;S.sy=(S.sy||0)+((m==='spazzata'?hy*.6:hy)-(S.sy||0))*.6;
+  const L=moveLen(m),out=1-cSm((c.t-(L-9))/9),u5=cSm((c.t-T0)/5);if(c.t-T0>=5&&S.lx==null){S.lx=f.x;S.lz=f.z}let ex,ez;if(S.lx==null){ex=(S.an.cx+S.an.x-f.x)*(1-u5);ez=(S.an.z-f.z)*(1-u5)}else{ex=S.lx-f.x;ez=S.lz-f.z}ex=Math.max(-80,Math.min(80,ex));ez=Math.max(-50,Math.min(50,ez));
+  const rest=(R.model.J?R.model.J['f'+sup].y+1:.12)*sy,ey=Math.max(-46,Math.min(20,gy-sy+rest-f.y));const k=out;S.sh.x=ex*k;S.sh.z=ez*k;const hy=Math.min(0,ey+0)*k||0;S.sy=(S.sy||0)+((m==='spazzata'?hy*.6:hy)-(S.sy||0))*.6;
   B.hips.getWorldPosition(_f3);_f3.x+=S.sh.x;_f3.z+=S.sh.z;_f3.y+=S.sy;B.hips.parent.worldToLocal(_f3);B.hips.position.copy(_f3);R.G.updateMatrixWorld(true)}
  // ---- mira ----
  S.P=S.P||{};const pw=(H,t)=>{const leg=H.pt[1]==='A',mul=HS.length>2,ri=leg?8:mul?5:6,fa=leg?13:mul?7:11;return t<=H.from?cSm((t-(H.from-ri))/ri):t<=H.from+2?1:1-cSm((t-H.from-2)/fa)};let sum=0;const bA={};HS.forEach((H,i)=>{if(!H||!H.pt)return;const x=pw(H,c.t);if(bA[H.pt]==null||x>pw(HS[bA[H.pt]],c.t))bA[H.pt]=i});for(let hi=0;hi<HS.length;hi++){const H=HS[hi];if(!(H&&H.pt&&o&&o.rig&&o.rig.B&&!o.gone))continue;const leg=H.pt[1]==='A',sd=H.pt[0]==='n'?near:far,t=c.t,mul=HS.length>2,rise=leg?8:mul?5:6,fall=leg?13:mul?7:11;if(bA[H.pt]!==hi)continue;
   let w=t<=H.from?cSm((t-(H.from-rise))/rise):t<=H.from+2?1:1-cSm((t-H.from-2)/fall);
-  if(w>.001&&(o.x-c.x)*c.f>-20&&!(o.ko&&t<H.from)){const ks=leg?['t'+sd,'s'+sd,'f'+sd]:['u'+sd,'l'+sd,'w'+sd],J0=cW(c,ks[0]),K0=cW(c,ks[1]),F0=cW(c,ks[2]),len=J0.distanceTo(K0)+K0.distanceTo(F0);
+  if(w>.001&&(o.x-c.x)*c.f>-20&&!(o.ko&&t<H.from)){const ks=leg?['t'+sd,'s'+sd,'f'+sd]:['u'+sd,'l'+sd,'w'+sd],J0=cW(c,ks[0]),K0=cW(c,ks[1]),F0=cW(c,ks[2]),el=H.pt[1]==='E',len=el?J0.distanceTo(K0):J0.distanceTo(K0)+K0.distanceTo(F0);
    let q;if(S.P[hi])q=S.P[hi];else{q=colPunto(o,Z[hi]||Z[0],J0,o.block&&!H.unblock);if((c.hitDone|0)&1<<hi||t>H.from)S.P[hi]=q}
-   const dir=q.P.clone().sub(J0).normalize(),T=q.P.clone().addScaledVector(dir,leg?(COLPT[m]?-24*sy/249:-9):-19*sy/249);if((c.hitDone|0)&1<<hi)T.addScaledVector(dir,7);// affonda appena
-   let need=J0.distanceTo(T)-len*.985;const MX=leg?52:64,wm=1-cSm((need-MX)/46);w*=wm;
+   const dir=q.P.clone().sub(J0).normalize(),T=q.P.clone().addScaledVector(dir,leg?(COLPT[m]?-24*sy/249:-9):el?-6*sy/249:-19*sy/249);if((c.hitDone|0)&1<<hi)T.addScaledVector(dir,7);// affonda appena
+   let need=J0.distanceTo(T)-len*.985;const MX=leg?52:el?92:64,wm=1-cSm((need-MX)/46);w*=wm;
    if(w>.001){const back=leg&&c.y===0?Math.max(0,Math.min(m==='sweep'||m==='spazzata'?74:48,len*(m==='kick'?.93:.96)-J0.distanceTo(T))):0;if(need>0||back>1){// il corpo accompagna (o si tira indietro se è troppo vicino, così la gamba si distende): bacino avanti, i piedi a terra non si muovono
      let s=(need>0?Math.min(MX,need):-back)*w;S.lu=S.lu||0;if(dt>0||S.lt!==tick){S.lt=tick;S.lu+=Math.max(-13,Math.min(13,(s-S.lu)*.55))}s=S.lu;const hv=T.clone().sub(J0);hv.y*=leg?.0:.25;hv.normalize();const ft={};for(const q2 of'RL')if(!(leg&&q2===sd))ft[q2]=cW(c,'f'+q2);B.hips.getWorldPosition(_f3);_f3.addScaledVector(hv,s);B.hips.parent.worldToLocal(_f3);B.hips.position.copy(_f3);R.G.updateMatrixWorld(true);if(c.y===0&&!(back>1&&(m==='sweep'||m==='spazzata')))for(const q2 in ft){const fq=B['f'+q2].getWorldQuaternion(new THREE.Quaternion());xrLeg(R,q2,ft[q2],1);B['f'+q2].parent.getWorldQuaternion(_f1).invert();B['f'+q2].quaternion.copy(_f1.multiply(fq));B['f'+q2].updateMatrixWorld(true)}}
-    limbIK(R,ks,T,w,leg?{leg:1}:{arm:1})}}}
+    if(el){// gomitata: il braccio si orienta col gomito verso il bersaglio, l'avambraccio resta chiuso
+     const h2=cW(c,ks[0]),k2=cW(c,ks[1]),a=k2.sub(h2).normalize(),b=T.clone().sub(h2).normalize();xrTurn(B[ks[0]],a,a.clone().lerp(b,w).normalize())}else limbIK(R,ks,T,w,leg?{leg:1}:{arm:1})}}}
  if(c.y===0){const F=A.fin||(A.fin={R:new THREE.Vector3(),L:new THREE.Vector3()});for(const s of'RL')B['f'+s].getWorldPosition(F[s]);F.t=tick}}

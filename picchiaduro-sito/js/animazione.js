@@ -87,7 +87,7 @@ function animLayer(c,R,M,PROC,px,py,pz){
    // finita la caduta il corpo passa al ragdoll partendo dalla posa raggiunta: gambe e piedi si adagiano sul pavimento invece di restare sospesi
    if(f>=121&&A.src==='kof'&&(A.kofEnd=(A.kofEnd||0)+1)>4){A.rag=ragInit(c,R,1);if(A.rag)src='rag'}}
   else if(c.m==='ko'){if(!A.rag)A.rag=ragInit(c,R);if(A.rag)src='rag'}
-  else if(c.m&&MOVECLIP[c.m]){const mc=MOVECLIP[c.m];clip=MOCAP[mc.c];{const L=moveLen(c.m);f=mc.lin?c.t/L*(clip.n-1):warpT(c.t,L,mc.hit,clip);fp=mc.lin?(c.t-1)/L*(clip.n-1):warpT(c.t-1,L,mc.hit,clip)}src=mc.c+'#'+c.mseq;A.blend=c.m==='jab'||c.m==='special'?8:5}
+  else if(c.m&&MOVECLIP[c.m]){const mc=MOVECLIP[c.m];clip=MOCAP[mc.c];{const L=moveLen(c.m);if(mc.fr){const g=t=>mc.fr[Math.max(0,Math.min(mc.fr.length-1,Math.round(t)))];f=g(c.t);fp=g(c.t-1)}else{f=mc.lin?c.t/L*(clip.n-1):warpT(c.t,L,mc.hit,clip);fp=mc.lin?(c.t-1)/L*(clip.n-1):warpT(c.t-1,L,mc.hit,clip)}}src=mc.c+'#'+c.mseq;A.blend=c.m==='jab'||c.m==='special'?8:5}
   // lanciato in aria, a terra e in piedi: la caduta vera della clip Meshy «Backflip and Rise» (14→44 volo, 44→56 a terra, 56→80 si rialza); il volo segue la velocità logica
   else if((c.m==='lancio'||c.m==='aterra'||c.m==='rialzo')&&MOCAP.caduta){clip=MOCAP.caduta;if(c.m==='lancio'){if(A.cq!==c.mseq){A.cq=c.mseq;A.v0=Math.max(3,-c.vy);A.vl=Math.sqrt(A.v0*A.v0+1.64*Math.max(0,-c.y))}const p=Math.max(0,Math.min(1,(c.vy+A.v0)/(A.v0+A.vl)));A.cp=p;f=14+30*p;fp=Math.max(14,f-30*.82/(A.v0+A.vl));src='cad'+c.mseq;A.blend=6}else if(c.m==='aterra'){f=44+12*Math.min(1,c.t/33);fp=f-.36;A.cp=1;src='cadG';A.blend=5}else{f=56+24*Math.min(1,c.t/19);fp=f-1.2;A.cp=1;src='cadG';A.blend=5}}
   else if(!c.m||c.m==='hurt'){
@@ -126,8 +126,8 @@ function animLayer(c,R,M,PROC,px,py,pz){
  // ---------- strati sopra la clip (solo grafica): guardia da lottatore, meccanica del colpo, reazioni, salto, parata, spalle ----------
  for(const k of AK)FIN[k].copy(A.out[k]);fHip.copy(A.hip);
  const cad=src.startsWith('cad'),live=src!=='rag'&&src!=='proc',Tx=c.f*.57,Tz=.82,sm5=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*t*(t*(t*6-15)+10)};
- const isG=src==='guard'||src.startsWith('walk'),mv=live&&c.m&&MOVECLIP[c.m]?c.m:null,punch=mv&&mv!=='kick'&&mv!=='spazzata'&&mv!=='spartan'&&mv!=='stagger'&&mv!=='flykick';
- lerpA(A,'gw',live&&!cad&&!mv&&src!=='block'&&src!=='kof'&&!c.fclip&&!c.dance?(c.m==='hurt'?.12:src==='run'?.3:1):0,src==='block'?.5:.2,dt);lerpA(A,'sw',isG||PW?1:src.startsWith('land')?.8:punch?.6:0,.18,dt);lerpA(A,'pw',punch?1:0,.3,dt);lerpA(A,'kw',(mv==='kick'||mv==='spartan')?1:0,.25,dt);
+ const isG=src==='guard'||src.startsWith('walk'),mv=live&&c.m&&MOVECLIP[c.m]?c.m:null,mvb=mv?mv.split('@')[0]:null,punch=mv&&(PWM[mv]||!mv.includes('@'))&&mv!=='kick'&&mv!=='spazzata'&&mv!=='spartan'&&mv!=='stagger'&&mv!=='flykick';
+ lerpA(A,'gw',live&&!cad&&!mv&&src!=='block'&&src!=='kof'&&!c.fclip&&!c.dance?(c.m==='hurt'?.12:src==='run'?.3:1):0,src==='block'?.5:.2,dt);lerpA(A,'sw',isG||PW?1:src.startsWith('land')?.8:punch?.6:0,.18,dt);lerpA(A,'pw',punch?1:0,.3,dt);lerpA(A,'kw',(mvb==='kick'||mvb==='spartan')?1:0,.25,dt);
  // estensione di braccia e gambe verso l'avversario, misurata sulla clip: guida la rotazione del tronco
  const ext=(a,b)=>{inV.copy(DIRS[a]).applyQuaternion(FIN[a]);inV2.copy(DIRS[b]).applyQuaternion(FIN[b]);return((inV.x+inV2.x)*Tx+(inV.z+inV2.z)*Tz)/2};
  const eR=sm5(.5,.9,ext('uR','lR')),eL=sm5(.5,.9,ext('uL','lL')),kR=sm5(.25,.7,ext('tR','sR')),kL=sm5(.25,.7,ext('tL','sL')),lead=c.f>0?'L':'R';
@@ -217,14 +217,14 @@ function animLayer(c,R,M,PROC,px,py,pz){
  if(src==='kof'){const k=Math.min(1,(tick-c.kc)/10);for(const sd of'RL')shinDown(R,M,FIN,sd,k)}
  if(A.cw>.001&&A.cD>0&&M.J&&R.B.fR&&R.B.fL){R.G.updateMatrixWorld(true);const sy=R.G.scale.y;for(const sd of'RL'){const p=R.B['f'+sd].getWorldPosition(new THREE.Vector3());p.y+=A.cD*sy;{const hp=R.B['t'+sd].getWorldPosition(new THREE.Vector3()),u=.38*A.cw;p.x+=(hp.x-p.x)*u;p.z+=(hp.z-p.z)*u}legTo(R,FIN,sd,p,new THREE.Vector3(sd==='R'?-.3:.3,.9,1))}applyPose(R,FIN)}
  // dopo un colpo nessun piede deve restare sospeso: se entrambi i piedi sono sopra il pavimento il bacino scende finché il più basso appoggia
- if(live&&!cad&&c.y===0&&!c.ko&&M.J&&R.B.fR&&R.B.fL&&c.m!=='flykick'&&!(c.m==='jump')){R.G.updateMatrixWorld(true);const sy=R.G.scale.y,ly=sd=>(R.B['f'+sd].getWorldPosition(anV).y-R.G.position.y)/sy-M.J['f'+sd].y,lo=Math.min(ly('R'),ly('L'));if(lo>.004){fHip.y-=Math.min(lo,.18);R.setHips(fHip.x,fHip.y,fHip.z)}}
+ if(live&&!cad&&c.y===0&&!c.ko&&M.J&&R.B.fR&&R.B.fL&&!(c.m&&(c.m==='flykick'||MOVECLIP[c.m]&&MOVECLIP[c.m].vola&&c.t>MOVECLIP[c.m].vola[0]&&c.t<MOVECLIP[c.m].vola[1]))&&!(c.m==='jump')){R.G.updateMatrixWorld(true);const sy=R.G.scale.y,ly=sd=>(R.B['f'+sd].getWorldPosition(anV).y-R.G.position.y)/sy-M.J['f'+sd].y,lo=Math.min(ly('R'),ly('L'));if(lo>.004||lo<-.01&&c.m&&c.m.includes('@')){fHip.y-=Math.max(-.2,Math.min(lo,.18));R.setHips(fHip.x,fHip.y,fHip.z)}}
  if(live&&c.y===0&&!c.crouch&&!c.ko&&!c.fpose&&(isG||PW||src==='block')&&M.J&&R.B.fR&&R.B.fL)kneeAlign(R,FIN,src==='block'?.9:.85*A.sw);
  // in guardia, in parata, colpiti e all'atterraggio entrambi i piedi poggiano piatti a terra (la clip di guardia tiene il piede avanti sollevato)
  const plant=live&&c.y===0&&!c.ko&&!c.crouch&&!c.fpose&&(!mv||PW)&&(PW||src==='guard'||src==='block'||src.startsWith('land'));
  // se la gamba avanti non arriva a terra (anca troppo alta per la distanza del piede) il bacino scende quanto basta
  if(plant&&M.J&&R.B.tR&&R.B.sR&&R.B.fR){R.G.updateMatrixWorld(true);const sy=R.G.scale.y;let drop=0;for(const sd of'RL'){const H=R.B['t'+sd].getWorldPosition(new THREE.Vector3()),K=R.B['s'+sd].getWorldPosition(new THREE.Vector3()),F=R.B['f'+sd].getWorldPosition(new THREE.Vector3()),L=(H.distanceTo(K)+K.distanceTo(F))*.97,gy=R.G.position.y+(M.J['f'+sd].y+.02)*sy,dh=Math.hypot(F.x-H.x,F.z-H.z);if(dh<L){const hy=gy+Math.sqrt(L*L-dh*dh);if(H.y>hy)drop=Math.max(drop,H.y-hy)}}
   A.pdrop=(A.pdrop||0)+(Math.min(drop/sy,.22)-(A.pdrop||0))*.3;if(A.pdrop>.001){fHip.y-=A.pdrop;R.setHips(fHip.x,fHip.y,fHip.z)}}else A.pdrop=0;
- if(M.footFix!=null)footIK(c,R,M,A,FIN,dt,live&&!cad&&c.y===0&&!c.ko&&c.m!=='spartan'&&c.m!=='spazzata',plant);
+ if(M.footFix!=null)footIK(c,R,M,A,FIN,dt,live&&!cad&&c.y===0&&!c.ko&&c.m!=='spartan'&&c.m!=='spazzata'&&!(c.m&&c.m.includes('@')),plant);
  if(plant)plantFeet(c,R,M,A,FIN);else A.plw=Math.max(0,(A.plw||0)-.2)}
  legsRun(c,R,M,A,FIN,fHip,dt,lgo,mv,lgDy);
  // anche la caduta del K.O. (clip «scossa»): prima il corpo restava sospeso a mezz'aria e i piedi galleggiavano
