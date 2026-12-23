@@ -8,7 +8,7 @@
 // La logica (chi può usare cosa, posizioni, danni, proiettili) è deterministica e va bene online; il resto è solo grafica.
 // posizione della macchina su cui si sbatte la testa: in metro è il distributore di bibite
 const boxX=()=>curArena==='metro'&&typeof METRO!=='undefined'?METRO.VX:curArena==='mercato'&&typeof MERC!=='undefined'?MERC.BX:SALA.BOXX;
-const SALA={CABX:330,BOXX:760,BILX:1180,DARTX:1490,Z:-315,G:null,cab:null,box:null,balls:[],hand:[],darts:[],score:null,screens:[],ev:[]};
+const SALA={FW:2400,FY:-150,BW:110,MQ:900,CABX:330,BOXX:760,BILX:1180,DARTX:1490,Z:-315,G:null,cab:null,box:null,balls:[],hand:[],darts:[],score:null,screens:[],ev:[]};
 function salaReset(){INTER.sala={cab:{st:0,a:0,v:0,d:1,by:0,land:0},box:{t:-9999,score:0,by:0,rt:0},bil:{rt:0},dart:{rt:0},proj:[]};if(typeof p1!=='undefined'&&p1)p1.grab=0;if(typeof p2!=='undefined'&&p2)p2.grab=0}
 salaReset();
 function salaPick(c){const S=INTER.sala,o=c===p1?p2:p1;
@@ -55,15 +55,19 @@ function salaStep(){const S=INTER.sala,C=S.cab;
   else if(c.m==='biliardo'&&c.t<34){c.zO=-120;c.yawO=Math.PI-(c.f||1)*.6;c.salaPose=1}else if(c.salaPose){c.zO=0;c.yawO=null;c.salaPose=0}}}
 // ---------- costruzione ----------
 async function buildSala(){const G=new THREE.Group(),Z=SALA.Z;
- const [stage,cab,box,bil,board,dart]=await Promise.all(['sala_stage','cabinato','boxe','biliardo','bersaglio','freccetta'].map(loadOgg));
+ const [stage,cab,box,bil,board,dart]=await Promise.all(['sala_stage','cabinato','boxe','biliardo','bersaglio','freccetta'].map(loadOgg)),[fondo,moq]=await Promise.all([new THREE.TextureLoader().loadAsync('arene/sala_fondo.jpg').then(t=>{t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t}).catch(()=>null),new THREE.TextureLoader().loadAsync('arene/sala_moquette.jpg').then(t=>{t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t}).catch(()=>null)]);
  // pavimento: moquette da sala giochi
  const rnd=(a=>()=>(a=(a*16807)%2147483647)/2147483647)(909);
  const carT=canvasTex(1024,1024,b=>{b.fillStyle='#120c2a';b.fillRect(0,0,1024,1024);const C=['#ff3fb4','#33e1ff','#ffe14a','#7cff6a','#a065ff'];
   for(let i=0;i<140;i++){b.strokeStyle=C[i%5];b.globalAlpha=.5+rnd()*.3;b.lineWidth=5+rnd()*5;const x=rnd()*1024,y=rnd()*1024,t=rnd();b.beginPath();if(t<.3){b.arc(x,y,12+rnd()*26,0,7)}else if(t<.6){b.moveTo(x,y);for(let k=0;k<4;k++)b.lineTo(x+k*22,y+(k%2?20:-20))}else{b.moveTo(x,y);b.lineTo(x+20+rnd()*30,y+rnd()*20);b.lineTo(x+rnd()*20,y+30+rnd()*20);b.closePath()}b.stroke()}b.globalAlpha=1});
  carT.wrapS=carT.wrapT=THREE.RepeatWrapping;carT.repeat.set(7,4);
- const fl=new THREE.Mesh(new THREE.PlaneGeometry(4200,2400),new THREE.MeshStandardMaterial({map:carT,roughness:.95,metalness:0}));fl.rotation.x=-Math.PI/2;fl.position.set(900,0,-400);fl.receiveShadow=true;G.add(fl);
+ if(moq){moq.wrapS=moq.wrapT=THREE.MirroredRepeatWrapping;moq.repeat.set(4200/2600,2400/SALA.MQ)}
+ const fl=new THREE.Mesh(new THREE.PlaneGeometry(4200,2400),new THREE.MeshStandardMaterial({map:moq||carT,roughness:.95,metalness:0}));fl.rotation.x=-Math.PI/2;fl.position.set(900,0,-400);fl.receiveShadow=true;G.add(fl);
  // la stanza: il modello fornito, largo 2600, spinto indietro perché cabinati e sgabelli stiano dietro ai lottatori
- if(stage){const s=stage.clone(),bb=new THREE.Box3().setFromObject(s),sz=bb.getSize(new THREE.Vector3()),k=2600/sz.x;s.scale.setScalar(k);s.position.set(900-(bb.min.x+sz.x/2)*k,-bb.min.y*k,-(bb.min.z+sz.z/2)*k+Z);s.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=true}});G.add(s)}
+ if(stage){const s=stage.clone(),bb=new THREE.Box3().setFromObject(s),sz=bb.getSize(new THREE.Vector3()),k=2600/sz.x;s.scale.setScalar(k);s.position.set(900-(bb.min.x+sz.x/2)*k,-bb.min.y*k,-(bb.min.z+sz.z/2)*k+Z);s.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=true}});G.add(s);
+  // con l'immagine di fondo tolgo dalla stanza la parete in fondo e il soffitto: restano le pareti laterali e i cabinati
+  if(fondo&&typeof bakeKeep==='function'){s.updateMatrixWorld(true);const b2=new THREE.Box3().setFromObject(s),k=bakeKeep(s,(x,y,z)=>{const w=new THREE.Vector3(x,y,z).applyMatrix4(s.matrixWorld);return w.z>b2.min.z+SALA.BW&&w.y<b2.max.y-40});k.applyMatrix4(s.matrixWorld);G.remove(s);k.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=true}});G.add(k);SALA.room=b2}}
+ if(fondo){const b2=SALA.room,FW=SALA.FW,FH=FW*807/1920,z=b2?b2.min.z+SALA.BW-4:-600,m=new THREE.Mesh(new THREE.PlaneGeometry(FW,FH),new THREE.MeshBasicMaterial({map:fondo,toneMapped:false,fog:false}));m.position.set(900,FH/2-4+SALA.FY,z);G.add(m);SALA.fondo=m}
  const fit=(s,h)=>{const m=s.clone(),bb=new THREE.Box3().setFromObject(m),sz=bb.getSize(new THREE.Vector3()),k=h/sz.y;m.scale.setScalar(k);m.position.set(-(bb.min.x+sz.x/2)*k,-bb.min.y*k,-(bb.min.z+sz.z/2)*k);const W=new THREE.Group();W.add(m);W.userData={w:sz.x*k,d:sz.z*k,h};return W};
  // schermi animati dei cabinati della stanza (misurati sul modello: inclinati all'indietro di circa 25°)
  const scr=(x,y,z,w,h,rx,kind)=>{const cv=document.createElement('canvas');cv.width=160;cv.height=120;const tx=new THREE.CanvasTexture(cv);tx.colorSpace=THREE.SRGBColorSpace;tx.minFilter=THREE.LinearFilter;
@@ -72,7 +76,7 @@ async function buildSala(){const G=new THREE.Group(),Z=SALA.Z;
  // cabinato Pac-Man interattivo (perno sullo spigolo in basso) con il suo schermo
  if(cab){const c=fit(cab,450),P=new THREE.Group();P.add(c);P.position.set(SALA.CABX,0,-280);G.add(P);SALA.cab={P,c};const s=scr(12,282,-38,108,118,-.54,'pac');G.remove(s.m);c.add(s.m);SALA.cab.scr=s}
  if(box){const b=fit(box,520);b.position.set(SALA.BOXX,0,-250);G.add(b);SALA.box=b}
- if(bil){const t=fit(bil,200);t.scale.setScalar(540/t.userData.w);t.position.set(SALA.BILX,0,-250);G.add(t)}
+ if(bil){const t=fit(bil,240);t.scale.x*=620/t.userData.w;t.position.set(SALA.BILX,0,-250);G.add(t)}
  // bersaglio delle freccette sulla parete
  if(board){const b=fit(board,150);b.position.set(SALA.DARTX,315,-217+Z+75);G.add(b);SALA.board=b}
  SALA.dartModel=dart;
