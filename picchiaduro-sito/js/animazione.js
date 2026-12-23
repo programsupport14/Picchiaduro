@@ -279,3 +279,30 @@ function shinDown(R,M,FIN,sd,k){const B=R.B;if(!B['s'+sd]||!B['f'+sd]||!M.J)retu
  if(ikF.y<=gy+2)return;ikA.copy(ikF).sub(ikK);const L=ikA.length();ikA.normalize();const hz=Math.hypot(ikA.x,ikA.z)||1e-4,dy=Math.max(-1,Math.min(1,(gy-ikK.y)/L)),hh=Math.sqrt(1-dy*dy);ikB.set(ikA.x/hz*hh,dy,ikA.z/hz*hh);ikB.lerp(ikA,1-k).normalize();
  ikQ.setFromUnitVectors(ikA,ikB).premultiply(ikGi).multiply(ikG);FIN['s'+sd].premultiply(ikQ);applyPose(R,FIN)}
 function lerpA(A,k,t,r,dt){if(A[k]==null)A[k]=t;else if(dt>0)A[k]+=(t-A[k])*Math.min(1,r*dt)}
+// ---------- continuità del movimento (solo grafica): qualunque sia la causa (cambio di mossa, atterraggio, fine colpo), nessun osso può cambiare velocità di scatto ----------
+// Quando l'accelerazione supera il limite, la differenza tra la posa voluta e quella continua diventa uno scarto che una molla critica riassorbe in pochi tick: il gesto parte subito e arriva morbido.
+const PFK=['hips','spine','neck','head','cR','cL','uR','lR','uL','lL','tR','sR','fR','tL','sL','fL'],_f1=new THREE.Quaternion(),_f2=new THREE.Quaternion(),_f3=new THREE.Vector3(),_f4=new THREE.Vector3(),_f5=new THREE.Vector3(),_f6=new THREE.Vector3();
+function popFix(c){const R=c.rig,B=R.B;if(!B||!B.hips||window.__noPop)return;let S=c.pf;const src=c.A&&c.A.src||'';
+ if(!S||S.R!==R)S=c.pf={R,t:-99,f:c.f,b:PFK.filter(k=>B[k]&&B[k].isBone).map(k=>({k,q:new THREE.Quaternion(),o:new THREE.Quaternion(),w:new THREE.Vector3(),x:new THREE.Vector3(),v:new THREE.Vector3()})),h:{q:new THREE.Vector3(),o:new THREE.Vector3(),w:new THREE.Vector3(),x:new THREE.Vector3(),v:new THREE.Vector3()}};
+ const dt=tick-S.t,G=R.G,sc=G.scale.y,H=S.h,same=dt===0;
+ R.G.updateMatrixWorld(true);B.hips.getWorldPosition(_f6);// bacino nel mondo: comprende anche salti e cadute
+ if(!same&&(dt<0||dt>3||S.f!==c.f||c.gone||c.ko&&src==='rag'||c.m==='teletrasporto'||c.vanish||Math.abs(_f6.x-H.q.x)>130||Math.abs(_f6.y-H.q.y)>230)){S.f=c.f;S.t=tick;for(const e of S.b){e.q.copy(B[e.k].quaternion);e.o.copy(e.q);e.w.set(0,0,0);e.x.set(0,0,0);e.v.set(0,0,0)}H.q.copy(_f6);H.o.copy(_f6);H.w.set(0,0,0);H.x.set(0,0,0);H.v.set(0,0,0);S.on=false;return}
+ const mv=c.m&&MOVES[c.m],att=mv&&(mv.hit||mv.hits)&&!c.hitDone,rx=c.rx,hot=rx&&tick-rx.tick<4,lim=att?52:hot?40:21,om=att?.62:hot?.5:.36,e=Math.exp(-om);
+ // piede fermo a terra nella posa voluta: deve restarci anche mentre il resto del corpo recupera
+ const FT=S.ft||(S.ft={R:{p:new THREE.Vector3(),w:1},L:{p:new THREE.Vector3(),w:1}});let y0=1e9;for(const sd of'RL')if(B['f'+sd]){const e2=FT[sd];B['f'+sd].getWorldPosition(_f3);y0=Math.min(y0,_f3.y);if(!same){const m=_f3.distanceTo(e2.p),pl=c.y===0&&m<5;e2.w=Math.max(0,Math.min(1,e2.w+(pl?.34:-.25)))}e2.p.copy(_f3)}
+ let any=false;
+ for(const b of S.b){const q=B[b.k].quaternion;
+  if(!same){qLog(_f1.copy(q).multiply(_f2.copy(b.q).invert()),_f3);const L=(b.k[0]==='h'||b.k==='spine'?.62:b.k[0]==='u'||b.k[0]==='l'?1.35:1)*lim/57.3;
+   if(b.x.lengthSq()>1e-9||b.v.lengthSq()>1e-9){_f4.copy(b.v).addScaledVector(b.x,om);b.x.add(_f4).multiplyScalar(e);b.v.addScaledVector(_f4,-om).multiplyScalar(e);if(b.x.lengthSq()<1e-6&&b.v.lengthSq()<1e-6){b.x.set(0,0,0);b.v.set(0,0,0)}}
+   _f1.copy(qExp(b.x,_f2)).multiply(q);qLog(_f1.multiply(_f2.copy(b.o).invert()),_f4);_f5.copy(_f4).sub(b.w);const a=_f5.length();
+   if(a>L){_f4.copy(b.w).addScaledVector(_f5,L/a);_f1.copy(qExp(_f4,_f2)).multiply(b.o);b.o.copy(_f1).normalize();qLog(_f1.copy(b.o).multiply(_f2.copy(q).invert()),b.x);b.v.copy(_f4);if(_f3.length()<.35)b.v.sub(_f3);b.v.clampLength(0,.5)}
+   else b.o.copy(qExp(b.x,_f2)).multiply(q);
+   b.w.copy(_f4);b.q.copy(q)}
+  if(b.x.lengthSq()>1e-7){q.copy(b.o);any=true}}
+ {if(!same){_f3.copy(_f6).sub(H.q);const L=(att||hot?15:9)*sc/250;if(H.x.lengthSq()>1e-4||H.v.lengthSq()>1e-4){_f4.copy(H.v).addScaledVector(H.x,om);H.x.add(_f4).multiplyScalar(e);H.v.addScaledVector(_f4,-om).multiplyScalar(e)}
+   _f4.copy(_f6).add(H.x).sub(H.o);_f5.copy(_f4).sub(H.w);const a=_f5.length();
+   if(a>L){_f4.copy(H.w).addScaledVector(_f5,L/a);H.o.add(_f4);H.x.copy(H.o).sub(_f6);H.v.copy(_f4);if(_f3.length()<14)H.v.sub(_f3);H.v.clampLength(0,16)}else H.o.copy(_f6).add(H.x);H.w.copy(_f4);H.q.copy(_f6)}
+  if(H.x.lengthSq()>.01){B.hips.parent.worldToLocal(_f3.copy(H.o));B.hips.position.copy(_f3);any=true}}
+ // i piedi non finiscono sotto il pavimento: si piega il ginocchio, il bacino non si tocca
+ if(any){G.updateMatrixWorld(true);if(typeof xrLeg==='function')for(const sd of'RL'){const b=B['f'+sd];if(!b)continue;const e2=FT[sd];b.getWorldPosition(_f3);if(e2.w>.01)xrLeg(R,sd,e2.p,e2.w*e2.w*(3-2*e2.w));b.getWorldPosition(_f3);if(_f3.y<y0-1)xrLeg(R,sd,_f3.setY(y0),1)}}
+ S.t=tick}
