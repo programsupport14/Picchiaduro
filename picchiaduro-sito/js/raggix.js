@@ -41,6 +41,7 @@ function xrStep(){if(!p1||!p2)return;
  if(state==='raggix'){xrPost();return}if(XRS.on&&state!=='raggix'){XRS.on=false;xrOff()}
  if(state!=='fight')return;for(const[c,o]of[[p1,p2],[p2,p1]]){if(mode==='train')c.xr=100;// la RAGE non parte da sola: si sblocca (una volta per round) e resta pronta finché il giocatore non preme Parata + Pugno rapido
   if(!c.raged&&!c.rgOk&&c.hp>0&&c.hp<=30&&o.hp-c.hp>=30){c.rgOk=1;c.rgT=tick;sfx('fiammata')}
+  if(c.sfB&&tick-c.sfB<30&&!busy(c)&&typeof passSfonda==='function'&&passSfonda(c))return;
   if(c.rgOk&&c.rgB&&tick-c.rgB<45&&!busy(c)&&!c.ko&&c.hp>0)rageGo(c)}}
 function rageGo(c){c.rgOk=0;c.rgB=0;c.raged=1;c.rage=tick+300;xrGain(c,25);if(typeof sfondaUI==='function')sfondaUI(null);sfx('fiammata');sfx('boato');fireBurst(c.x,GROUND-260,16);shake=Math.max(shake,8);rageArt(c)}
 // Parata + Pugno rapido con la RAGE pronta: vero se il tasto è stato usato per la RAGE
@@ -150,7 +151,7 @@ const capHtml=(a,d)=>{const e=x=>String(x).replace(/[<&]/g,'');if(d==='pad'){con
 const TST=[{},{}];
 function tastiEl(i,k,cls){const S=TST[i];if(S[k])return S[k];const w=document.getElementById('wrap');if(!w)return null;const e=document.createElement('div');e.className=cls+' '+(i?'dx':'sx');e.hidden=true;w.append(e);return S[k]=e}
 function tastiSet(e,sig,html){if(!e)return;if(!sig){if(!e.hidden)e.hidden=true;e.dataset.s='';return}if(e.dataset.s!==sig){e.dataset.s=sig;e.innerHTML=html();e.hidden=false}}
-function tastiDraw(c,i){const ok=state==='fight'&&!loading&&!c.ko&&!c.gone,xf=ok&&c.xr>=100,rf=ok&&c.rgOk&&!c.raged;if(!xf&&!rf&&!TST[i].x&&!TST[i].r)return;const d=xf||rf?inDev(c):null;
+function tastiDraw(c,i){if(typeof SFU!=='undefined'&&SFU.el&&(SFU.sd==='dx')===!!i)SFU.el.classList.toggle('alto',!!(c.rgOk&&!c.raged||c.rage>tick));/* RAGE e Sfonda! dalla stessa parte: una sopra l'altra */const ok=state==='fight'&&!loading&&!c.ko&&!c.gone,xf=ok&&c.xr>=100,rf=ok&&c.rgOk&&!c.raged;if(!xf&&!rf&&!TST[i].x&&!TST[i].r)return;const d=xf||rf?inDev(c):null;
  if(xf||TST[i].x)tastiSet(tastiEl(i,'x','xrk'),xf&&d&&d!=='tocco'?'x'+d+JSON.stringify(d==='pad'?[CFG.p.xray,CFG.p.fat]:CFG.k.xray):'',()=>'<span>PREMI</span>'+(d==='pad'?capHtml('xray',d)+'<b>+</b>'+capHtml('fat',d):capHtml('xray',d)));
  if(rf||TST[i].r){const e=tastiEl(i,'r','rgk');if(e&&!e.onpointerdown)e.onpointerdown=q=>{q.preventDefault();q.stopPropagation();latch|=BITS.block|BITS.jab};
   tastiSet(e,rf&&d?'r'+d+JSON.stringify(d==='pad'?[CFG.p.block,CFG.p.jab]:[CFG.k.block,CFG.k.jab]):'',()=>'<img src="img/incazzati.webp" alt=""><div>'+(d==='tocco'?'<span>TOCCA QUI</span>':'<span>PREMI</span>'+capHtml('block',d)+'<b>+</b>'+capHtml('jab',d))+'</div>')}}

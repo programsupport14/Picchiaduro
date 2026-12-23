@@ -7,7 +7,7 @@
 //  - bancone del pesce al centro: afferri l'avversario e gli sbatti la faccia sul ghiaccio (come la macchina della boxe).
 // La logica (chi può usare cosa, attese, colpi, lanci) è deterministica e va bene online; il resto è solo grafica.
 const MERC={FW:3400,FZ:-760,PD:700,SPX:330,CSX:1470,BX:900,G:null,sw:null,swHand:null,crate:null,crHand:null,crFly:null,counter:null,fishIM:null,fishT:null,fishM:[],flops:[]};
-function mercReset(){MERC.flops.length=0;INTER.merc={sp:0,cs:0,bn:0}}
+function mercReset(){if(typeof krakenClean==='function')krakenClean();MERC.flops.length=0;INTER.merc={sp:0,cs:0,bn:0}}
 mercReset();
 function mercPick(c){if(typeof PASS!=='undefined'&&PASS.zone)return passPick(c);const I=INTER.merc,S=INTER.sala,o=c===p1?p2:p1;
  if(tick>=I.sp&&Math.abs(c.x-MERC.SPX)<200)return'pescespada';
@@ -82,7 +82,7 @@ async function buildMercato(){const [bnM,sfM,fondo,pavI,vic,bin]=await Promise.a
  if(bnM)nf=0;fb.count=ft.count=nf;fb.instanceMatrix.needsUpdate=true;G.add(fb);G.add(ft);
  // cartelli dei prezzi scritti a mano
  const price=(t,p)=>canvasTex(256,160,b=>{b.fillStyle='#f4ead0';b.fillRect(0,0,256,160);b.fillStyle='#b3262b';b.font='italic 700 40px Georgia';b.textAlign='center';b.fillText(t,128,62);b.fillStyle='#111';b.font='800 50px Arial';b.fillText(p,128,128)});
- [[300,-400,'Pesce spada','18 €'],[900,-340,'Sarde','3 €'],[1500,-400,'Calamari','12 €']].forEach(([x,z,t,p])=>{const s=new THREE.Mesh(new THREE.PlaneGeometry(110,70),new THREE.MeshStandardMaterial({map:price(t,p),roughness:.9}));s.position.set(x+150,285,z-90);G.add(s)});
+ [[300,-400,'Pesce spada','18 €'],[900,-340,'Sarde','3 €'],[1500,-400,'Calamari','12 €']].forEach(([x,z,t,p])=>{const s=new THREE.Mesh(new THREE.PlaneGeometry(110,70),new THREE.MeshStandardMaterial({map:price(t,p),roughness:.9}));s.position.set(x+150,285,z-90);G.add(s);if(x===900)M.ctop=[s]});
  // la testa del pesce spada dritta sul bancone (classica della Pescheria) e il pesce spada da prendere
  {const H=swordfishMesh();H.scale.setScalar(.8);H.rotation.z=Math.PI/2;H.position.set(1500,370,-470);G.add(H)}
  const sw=swordfishMesh();sw.position.set(M.SPX,bnM?262:218,-380);sw.rotation.set(.32,0,0);G.add(sw);M.sw=sw;
@@ -92,7 +92,7 @@ async function buildMercato(){const [bnM,sfM,fondo,pavI,vic,bin]=await Promise.a
  const ch=crateMesh();ch.visible=false;scene.add(ch);M.crHand=ch;const cf=crateMesh();cf.visible=false;scene.add(cf);M.crFly=cf;
  // secchi e cassette sparse, una bilancia sul bancone centrale
  for(const[x,z]of[[600,-250],[1220,-260],[70,-420],[1720,-420]]){const s=new THREE.Mesh(new THREE.CylinderGeometry(40,32,70,14),new THREE.MeshStandardMaterial({color:[0x2a6fe0,0x2ea44f,0xe3262d,0xf0a020][Math.abs(x)%4],roughness:.5}));s.position.set(x,35,z);G.add(s)}
- {const sc=new THREE.Group(),bs=new THREE.Mesh(new THREE.BoxGeometry(70,40,60),new THREE.MeshStandardMaterial({color:0xeeeeee,roughness:.3})),dl=new THREE.Mesh(new THREE.CylinderGeometry(26,26,8,16),new THREE.MeshStandardMaterial({color:0xddd,metalness:.7,roughness:.2}));dl.position.y=28;sc.add(bs);sc.add(dl);sc.position.set(1110,248,-420);G.add(sc)}
+ {const sc=new THREE.Group(),bs=new THREE.Mesh(new THREE.BoxGeometry(70,40,60),new THREE.MeshStandardMaterial({color:0xeeeeee,roughness:.3})),dl=new THREE.Mesh(new THREE.CylinderGeometry(26,26,8,16),new THREE.MeshStandardMaterial({color:0xddd,metalness:.7,roughness:.2}));dl.position.y=28;sc.add(bs);sc.add(dl);sc.position.set(1110,248,-420);G.add(sc);(M.ctop=M.ctop||[]).push(sc)}
  // pesci che saltano (lanci e colpi sul bancone)
  {const IM=new THREE.InstancedMesh(fishGeo(),new THREE.MeshStandardMaterial({vertexColors:true,roughness:.28,metalness:.35,envMap:window.ENVTEX||null}),40);IM.count=0;IM.frustumCulled=false;scene.add(IM);M.fishIM=IM}
  // luci (segnaposto)

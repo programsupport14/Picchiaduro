@@ -154,10 +154,10 @@ function passReset(keep){const P=PASS;P.on=false;P.used=false;P.zone=0;P.hit=fal
  if(BT)for(const k in BT)BT[k].clear();for(const p of POOLS){p.on=0;p.m.visible=false}
  if(typeof slamReset==='function')slamReset(keep);sfondaUI(null)}
 // chi può sfondare adesso e da che lato (+1 destra, −1 sinistra): rivolto verso l'avversario, che ha la parete alle spalle
-function sfondaWho(){const w=sfondaWho0();return w&&w.rgOk&&!w.raged?null:w}// stessi tasti della RAGE: se è pronta viene prima lei
-function sfondaWho0(){const P=PASS;if(state!=='fight'||P.used||P.zone||P.on||!p1||!p2)return null;const C=curArena==='mercato'?P.M:curArena==='sala'?P.S:null;if(!C||!C.G||!C.sides.length)return null;
+function sfondaWho(){const P=PASS;if(state!=='fight'||P.used||P.zone||P.on||!p1||!p2)return null;const C=curArena==='mercato'?P.M:curArena==='sala'?P.S:null;if(!C||!C.G||!C.sides.length)return null;
  for(const[c,o]of[[p1,p2],[p2,p1]]){const d=(o.x-c.x)*c.f,wall=c.f>0?AW-o.x:o.x;if(wall<330&&d>60&&d<430&&o.y===0&&c.y===0&&!o.ko&&!c.ko&&!o.gone&&!invul(o))return c}return null}
-function passSfonda(c){if(sfondaWho()!==c||busy(c))return false;passStart(c,c===p1?p2:p1);return true}
+// R2 + Quadrato (F da tastiera); premuto durante un colpo vale ancora per mezzo secondo
+function passSfonda(c){if(sfondaWho()!==c)return false;if(busy(c)){c.sfB=tick;return false}c.sfB=0;passStart(c,c===p1?p2:p1);return true}
 function passStart(a,t){const P=PASS;P.s=a.f>0?1:-1;P.ar=curArena;const C=passC();P.E=C.sides[P.s>0?0:1];P.on=true;P.used=true;P.T=0;P.u=-24;P.pu=-25;P.a=a;P.v=t;P.v0=PMX(t.x);P.a0=PMX(a.x);P.a1=Math.max(P.a0-60,P.v0-225);state='passaggio';say('',0);placeZone();sfondaUI('via');
  start(a,'spartan');a.vx=t.vx=0;t.m=null;t.bstun=0;t.block=false;t.crouch=false;t.vy=0;
  const z=cam.z||1;P.z0=z;P.h0=(GROUND-H/2+(cam.y||0))/z;shot(cam.x,P.h0,z,1,{yaw:0,pitch:0,roll:0,fov:26,dof:0})}
@@ -187,13 +187,9 @@ function passDraw(){if(BT)for(const k in BT)BT[k].draw();for(const p of POOLS)if
 // ---------- scritta da picchiaduro: lamiera squarciata, lettere incise, tasti disegnati. Elemento a parte: si anima senza ridisegnare la grafica di gioco ----------
 const SFU={k:null,el:null,cv:{}};
 const SFIMG=new Image();SFIMG.src='img/sfonda.webp';SFIMG.onload=()=>{SFU.cv={}};// disegno fornito da Lorenzo; sotto si aggiungono i tasti
-function sfondaArt(pad){const id=pad?1:0;if(SFU.cv[id])return SFU.cv[id];const c=document.createElement('canvas');c.width=1000;c.height=568;const b=c.getContext('2d');if(SFIMG.naturalWidth)b.drawImage(SFIMG,10,0,980,980*SFIMG.naturalHeight/SFIMG.naturalWidth);
- // tasti
- const cap=(x,y,w2,t)=>{b.fillStyle='#050303';rr(x-w2/2-5,y-31,w2+10,66,14);b.fill();const g2=b.createLinearGradient(0,y-26,0,y+26);g2.addColorStop(0,'#4a4648');g2.addColorStop(.5,'#2a2729');g2.addColorStop(1,'#161415');b.fillStyle=g2;rr(x-w2/2,y-26,w2,52,11);b.fill();b.strokeStyle='#8d8789';b.lineWidth=2;b.stroke();b.fillStyle='#fff';b.font='800 32px system-ui,Arial,sans-serif';b.textAlign='center';b.textBaseline='middle';b.fillText(t,x,y+1)};
- const rr=(x,y,w2,h2,r)=>{b.beginPath();b.moveTo(x+r,y);b.arcTo(x+w2,y,x+w2,y+h2,r);b.arcTo(x+w2,y+h2,x,y+h2,r);b.arcTo(x,y+h2,x,y,r);b.arcTo(x,y,x+w2,y,r);b.closePath()};
- const sq=(x,y)=>{b.fillStyle='#050303';b.beginPath();b.arc(x,y+2,36,0,7);b.fill();const g2=b.createRadialGradient(x-8,y-10,3,x,y,32);g2.addColorStop(0,'#4d4a4c');g2.addColorStop(1,'#171516');b.fillStyle=g2;b.beginPath();b.arc(x,y,30,0,7);b.fill();b.strokeStyle='#ff86c8';b.lineWidth=5;b.strokeRect(x-12,y-12,24,24)};
- const kn=a=>{try{return keyName((CFG.k[a]||[])[0])}catch(e){return'?'}},y=522;if(pad){cap(438,y,84,'R1');b.fillStyle='#ffd85c';b.font='900 40px system-ui,Arial';b.textAlign='center';b.fillText('+',506,y+2);sq(566,y)}else{const A=kn('block'),B=kn('jab'),wa=Math.max(64,A.length*21+36),wb=Math.max(64,B.length*21+36);cap(500-22-wa/2,y,wa,A);b.fillStyle='#ffd85c';b.font='900 40px system-ui,Arial';b.textAlign='center';b.fillText('+',500,y+2);cap(500+22+wb/2,y,wb,B)}
- if(SFIMG.naturalWidth)SFU.cv[id]=c;return c}
-function sfondaUI(kind,c){const sd=c?(c===p2?'dx':'sx'):SFU.sd||'sx';if(kind===SFU.k&&(!kind||sd===SFU.sd||kind==='via'))return;const w=document.getElementById('wrap');if(!w)return;if(!SFU.el){const e=document.createElement('div');e.id='sfonda';e.setAttribute('aria-hidden','true');e.append(document.createElement('canvas'));w.append(e);SFU.el=e;}
+function sfondaArt(){if(SFU.cv.a)return SFU.cv.a;const c=document.createElement('canvas');c.width=1000;c.height=Math.round(980*(SFIMG.naturalWidth?SFIMG.naturalHeight/SFIMG.naturalWidth:.5));if(SFIMG.naturalWidth){c.getContext('2d').drawImage(SFIMG,10,0,980,c.height);SFU.cv.a=c}return c}
+// sotto il disegno i tasti, grandi come quelli della RAGE: R2 + Quadrato, F da tastiera, oppure si tocca
+const sfondaTasti=dv=>dv==='tocco'?'<span>TOCCA QUI</span>':'<span>PREMI</span>'+(dv==='pad'?capHtml('fat',dv)+'<b>+</b>'+capHtml('jab',dv):capHtml('fat',dv));
+function sfondaUI(kind,c){const sd=c?(c===p2?'dx':'sx'):SFU.sd||'sx';if(kind===SFU.k&&(!kind||sd===SFU.sd||kind==='via'))return;const w=document.getElementById('wrap');if(!w)return;if(!SFU.el){const e=document.createElement('div');e.id='sfonda';e.setAttribute('aria-hidden','true');e.append(document.createElement('canvas'),document.createElement('div'));w.append(e);SFU.el=e;e.onpointerdown=q=>{if(inDev(SFU.sd==='dx'?p2:p1)!=='tocco'||SFU.k===null)return;q.preventDefault();q.stopPropagation();latch|=BITS.fat};}
  const e=SFU.el,old=SFU.k;SFU.k=kind;SFU.sd=sd;if(kind==='via'){e.className=old?sd+' via':sd;return}if(!kind){e.className=old&&old!=='via'?sd+' giu':sd;return}
- const ps=pads(),pad=(inDev(sd==='dx'?p2:p1)||'key')!=='key',art=sfondaArt(pad),cv2=e.firstChild;cv2.width=art.width;cv2.height=art.height;cv2.getContext('2d').drawImage(art,0,0);e.className=sd;void e.offsetWidth;e.className=sd+' su';sfx('titolo2')}
+ const dv=inDev(sd==='dx'?p2:p1)||'key',art=sfondaArt(),cv2=e.firstChild;cv2.width=art.width;cv2.height=art.height;cv2.getContext('2d').drawImage(art,0,0);e.lastChild.innerHTML=sfondaTasti(dv);e.className=sd;void e.offsetWidth;e.className=sd+' su';sfx('titolo2')}
