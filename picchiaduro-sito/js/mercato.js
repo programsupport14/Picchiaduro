@@ -9,7 +9,7 @@
 const MERC={FW:3400,FZ:-760,PD:700,SPX:330,CSX:1470,BX:900,G:null,sw:null,swHand:null,crate:null,crHand:null,crFly:null,counter:null,fishIM:null,fishT:null,fishM:[],flops:[]};
 function mercReset(){INTER.merc={sp:0,cs:0,bn:0}}
 mercReset();
-function mercPick(c){const I=INTER.merc,S=INTER.sala,o=c===p1?p2:p1;
+function mercPick(c){if(typeof PASS!=='undefined'&&PASS.zone)return null;const I=INTER.merc,S=INTER.sala,o=c===p1?p2:p1;
  if(tick>=I.sp&&Math.abs(c.x-MERC.SPX)<200)return'pescespada';
  if(tick>=I.cs&&Math.abs(c.x-MERC.CSX)<200)return'cassetta';
  if(S&&tick>=S.box.rt&&Math.abs(c.x-MERC.BX)<260&&Math.abs(o.x-c.x)<330&&o.y===0&&!o.ko&&!invul(o)&&!(o.m&&MOVES[o.m]&&MOVES[o.m].stun&&o.m!=='hurt'))return'sbatti';return null}
@@ -30,14 +30,15 @@ function swordfishMesh(){if(OGG.pescespada){const W=fitModel(OGG.pescespada,{w:4
 function crateMesh(){const G=new THREE.Group(),ps=new THREE.MeshStandardMaterial({color:0xf3f4f2,roughness:.85}),ice=new THREE.MeshStandardMaterial({color:0xe6f4ff,roughness:.15,metalness:.1,transparent:true,opacity:.9});
  const b=new THREE.Mesh(new THREE.BoxGeometry(130,50,80),ps);G.add(b);const i=new THREE.Mesh(new THREE.BoxGeometry(118,10,68),ice);i.position.y=26;G.add(i);
  for(let k=0;k<4;k++){const f=new THREE.Mesh(new THREE.SphereGeometry(1,10,6),new THREE.MeshStandardMaterial({color:[0xb8c4cf,0xc0392b,0x9aa7b4,0xd0d6dc][k],roughness:.2,metalness:.6}));f.scale.set(28,7,6);f.position.set(-36+k*24,33,(k%2?-1:1)*14);f.rotation.y=(k-1.5)*.3;G.add(f)}return G}
-async function buildMercato(){const [bnM,sfM,fondo,pavI]=await Promise.all([loadOgg('bancone_pesce'),loadOgg('pescespada'),new THREE.TextureLoader().loadAsync('arene/pescheria_fondo.jpg').then(t=>{t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t}).catch(()=>null),new THREE.TextureLoader().loadAsync('arene/pescheria_pavimento.jpg').then(t=>{t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t}).catch(()=>null)]);const G=new THREE.Group(),rnd=(a=>()=>(a=(a*16807)%2147483647)/2147483647)(5151),M=MERC;
+async function buildMercato(){const [bnM,sfM,fondo,pavI,vic]=await Promise.all([loadOgg('bancone_pesce'),loadOgg('pescespada'),new THREE.TextureLoader().loadAsync('arene/pescheria_fondo.jpg').then(t=>{t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t}).catch(()=>null),new THREE.TextureLoader().loadAsync('arene/pescheria_pavimento.jpg').then(t=>{t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t}).catch(()=>null),new THREE.TextureLoader().loadAsync('arene/vicolo_fondo.jpg').then(t=>{t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t}).catch(()=>null)]);const G=new THREE.Group(),rnd=(a=>()=>(a=(a*16807)%2147483647)/2147483647)(5151),M=MERC;
  // basole di pietra lavica bagnate (lucide, con pozzanghere)
  const pavT=canvasTex(1024,1024,b=>{b.fillStyle='#2f2d2c';b.fillRect(0,0,1024,1024);for(let r=0;r<8;r++){const y=r*128,off=(r%2)*90;for(let x=-200;x<1024;x+=180+((r*7)%3)*20){const v=34+rnd()*18|0;b.fillStyle=`rgb(${v},${v-2},${v-3})`;b.fillRect(x+off+3,y+3,174,122)}}
   for(let i=0;i<16000;i++){b.fillStyle=`rgba(${rnd()<.5?'0,0,0':'120,115,110'},${rnd()*.18})`;b.fillRect(rnd()*1024,rnd()*1024,1+rnd()*2,1+rnd()*2)}});
  pavT.wrapS=pavT.wrapT=THREE.RepeatWrapping;pavT.repeat.set(8,3);
  const wetT=canvasTex(512,512,b=>{b.fillStyle='#fff';b.fillRect(0,0,512,512);for(let i=0;i<30;i++){const x=rnd()*512,y=rnd()*512,r=20+rnd()*70;const q=b.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,'#3a3a3a');q.addColorStop(1,'rgba(255,255,255,0)');b.fillStyle=q;b.fillRect(x-r,y-r,2*r,2*r)}});wetT.wrapS=wetT.wrapT=THREE.RepeatWrapping;wetT.repeat.set(5,2);
- if(pavI){pavI.wrapS=pavI.wrapT=THREE.MirroredRepeatWrapping;pavI.repeat.set(7000/1700,2600/MERC.PD)}
- const pav=new THREE.Mesh(new THREE.PlaneGeometry(7000,2600),new THREE.MeshStandardMaterial(pavI?{map:pavI,color:0xe8e8e8,roughness:.55,metalness:.06}:{map:pavT,color:0x8a8886,roughness:.42,metalness:.05}));pav.rotation.x=-Math.PI/2;pav.position.set(900,0,-300);pav.receiveShadow=true;G.add(pav);
+ if(pavI){pavI.wrapS=pavI.wrapT=THREE.MirroredRepeatWrapping;pavI.repeat.set(4560/1700,2600/MERC.PD)}
+ // la piazza finisce dove comincia la scalinata del passaggio (x 1960)
+ const pav=new THREE.Mesh(new THREE.PlaneGeometry(4560,2600),new THREE.MeshStandardMaterial(pavI?{map:pavI,color:0x6e6c6a,roughness:.88,metalness:0}:{map:pavT,color:0x8a8886,roughness:.42,metalness:.05}));pav.rotation.x=-Math.PI/2;pav.position.set(-320,0,-300);pav.receiveShadow=true;G.add(pav);
  // muro di lava con gli archi (botteghe illuminate dentro) e sopra la facciata barocca chiara con balconi e persiane verdi
  const lavaT=canvasTex(1024,512,b=>{b.fillStyle='#2b2a2a';b.fillRect(0,0,1024,512);for(let r=0;r<8;r++)for(let x=-(r%2)*60;x<1024;x+=120){const v=58+rnd()*26|0;b.fillStyle=`rgb(${v},${v-1},${v-2})`;b.fillRect(x+3,r*64+3,114,58)}for(let i=0;i<9000;i++){b.fillStyle=`rgba(0,0,0,${rnd()*.3})`;b.fillRect(rnd()*1024,rnd()*512,1+rnd()*3,1+rnd()*3)}});lavaT.wrapS=THREE.RepeatWrapping;lavaT.repeat.set(6,1);
  const lava=new THREE.MeshStandardMaterial({map:lavaT,roughness:.92});
@@ -59,7 +60,7 @@ async function buildMercato(){const [bnM,sfM,fondo,pavI]=await Promise.all([load
   // cielo del mattino sopra i tetti
   const sky=new THREE.Mesh(new THREE.PlaneGeometry(9000,2000),new THREE.MeshBasicMaterial({map:canvasTex(512,256,b=>{const q=b.createLinearGradient(0,0,0,256);q.addColorStop(0,'#5d93d6');q.addColorStop(1,'#cfe2f2');b.fillStyle=q;b.fillRect(0,0,512,256);for(let i=0;i<14;i++){b.fillStyle='rgba(255,255,255,.5)';b.beginPath();b.ellipse(rnd()*512,40+rnd()*120,30+rnd()*60,8+rnd()*12,0,0,7);b.fill()}}),toneMapped:false,fog:false}));sky.position.set(900,2200,WZ-400);G.add(sky)}
  // colonne di lava alle estremità: i muri da cui si rimbalza
- for(const x of[-40,1840]){const c=new THREE.Mesh(new THREE.BoxGeometry(180,1100,180),lava);c.position.set(x,550,-160);c.castShadow=true;G.add(c);const k=new THREE.Mesh(new THREE.BoxGeometry(210,50,210),lime);k.position.set(x,1110,-160);G.add(k)}
+ for(const x of[-40]){const c=new THREE.Mesh(new THREE.BoxGeometry(180,1100,180),lava);c.position.set(x,550,-160);c.castShadow=true;G.add(c);const k=new THREE.Mesh(new THREE.BoxGeometry(210,50,210),lime);k.position.set(x,1110,-160);G.add(k)}
  // ombrelloni delle bancarelle (tela bianca e a strisce), con le lampadine appese
  const tela=(c1,c2)=>canvasTex(256,256,b=>{b.fillStyle=c1;b.fillRect(0,0,256,256);if(c2){b.fillStyle=c2;for(let i=0;i<8;i+=2)b.fillRect(i*32,0,32,256)}b.fillStyle='rgba(0,0,0,.08)';for(let i=0;i<300;i++)b.fillRect(rnd()*256,rnd()*256,2,2)});
  const pole=new THREE.MeshStandardMaterial({color:0x8a8478,metalness:.6,roughness:.4}),bulbM=new THREE.MeshBasicMaterial({color:0xffe2a0,toneMapped:false});
@@ -94,6 +95,7 @@ async function buildMercato(){const [bnM,sfM,fondo,pavI]=await Promise.all([load
  {const IM=new THREE.InstancedMesh(fishB,new THREE.MeshStandardMaterial({color:0xc7d0d8,roughness:.18,metalness:.7}),40);IM.count=0;IM.frustumCulled=false;scene.add(IM);M.fishIM=IM}
  // luci (segnaposto)
  for(const x of[300,900,1500]){const l=new LProxy(0xffd9a0,.8,1100,1.4);l.position.set(x,690,-480);G.add(l)}
+ if(typeof buildPassMerc==='function')buildPassMerc(G,pavI,lava,bnM,vic);
  M.G=G;G.visible=false;scene.add(G);ARENAS.mercato=G}
 const _mv=new THREE.Vector3(),_mq=new THREE.Quaternion(),_mx=new THREE.Vector3(1,0,0),_mm=new THREE.Matrix4();
 function mercDraw(){const M=MERC;const on=M.G&&curArena==='mercato';if(M.swHand)M.swHand.visible=false;if(M.crHand)M.crHand.visible=false;if(M.crFly)M.crFly.visible=false;if(M.fishIM&&!on)M.fishIM.count=0;if(!on)return;const I=INTER.merc,S=INTER.sala;

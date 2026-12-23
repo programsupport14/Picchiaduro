@@ -8,14 +8,14 @@
 // La logica (chi può usare cosa, posizioni, danni, proiettili) è deterministica e va bene online; il resto è solo grafica.
 // posizione della macchina su cui si sbatte la testa: in metro è il distributore di bibite
 const boxX=()=>curArena==='metro'&&typeof METRO!=='undefined'?METRO.VX:curArena==='mercato'&&typeof MERC!=='undefined'?MERC.BX:SALA.BOXX;
-const SALA={FW:2400,FY:-150,BW:110,MQ:900,CABX:330,BOXX:760,BILX:1180,DARTX:1490,Z:-315,G:null,cab:null,box:null,balls:[],hand:[],darts:[],score:null,screens:[],ev:[]};
+const SALA={FW:2400,FY:-150,BW:110,MQ:900,CABX:330,BOXX:640,BILX:1030,DARTX:1460,Z:-315,G:null,cab:null,box:null,balls:[],hand:[],darts:[],score:null,screens:[],ev:[]};
 function salaReset(){INTER.sala={cab:{st:0,a:0,v:0,d:1,by:0,land:0},box:{t:-9999,score:0,by:0,rt:0},bil:{rt:0},dart:{rt:0},proj:[]};if(typeof p1!=='undefined'&&p1)p1.grab=0;if(typeof p2!=='undefined'&&p2)p2.grab=0}
 salaReset();
 function salaPick(c){const S=INTER.sala,o=c===p1?p2:p1;
- if(S.cab.st===0&&Math.abs(c.x-SALA.CABX)<220){c.cabD=o.x>=SALA.CABX?1:-1;return'spinta'}
- if(tick>=S.box.rt&&Math.abs(c.x-SALA.BOXX)<260&&Math.abs(o.x-c.x)<330&&o.y===0&&!o.ko&&!invul(o)&&!(o.m&&MOVES[o.m]&&MOVES[o.m].stun&&o.m!=='hurt'))return'sbatti';
- if(tick>=S.bil.rt&&Math.abs(c.x-SALA.BILX)<210)return'biliardo';
- if(tick>=S.dart.rt&&Math.abs(c.x-SALA.DARTX)<150)return'freccetta';return null}
+ if(S.cab.st===0&&Math.abs(c.x-SALA.CABX)<130){c.cabD=o.x>=SALA.CABX?1:-1;return'spinta'}
+ if(tick>=S.box.rt&&Math.abs(c.x-SALA.BOXX)<130&&Math.abs(o.x-c.x)<330&&o.y===0&&!o.ko&&!invul(o)&&!(o.m&&MOVES[o.m]&&MOVES[o.m].stun&&o.m!=='hurt'))return'sbatti';
+ if(tick>=S.bil.rt&&Math.abs(c.x-SALA.BILX)<160)return'biliardo';
+ if(tick>=S.dart.rt&&Math.abs(c.x-SALA.DARTX)<120)return'freccetta';return null}
 // colpo «crudo»: danno senza far partire la reazione normale (serve quando la vittima è tenuta ferma)
 function hitRaw(o,c,dmg,at){if(o.ko||o.gone)return;o.hp=Math.max(0,o.hp-dmg);o.flash=7;o.rx={tick,hi:true,zone:0,hv:true,mag:1.2,side:1,blk:false};spark(at[0],at[1],c.f,1);sfx('hitH');shake=Math.max(shake,12);if(o.hp<=0)endRound(c,o)}
 function salaMove(c,o,M){const S=INTER.sala,dr=o.x>=c.x?1:-1;
@@ -29,7 +29,7 @@ function salaMove(c,o,M){const S=INTER.sala,dr=o.x>=c.x?1:-1;
    const k=M.slams.indexOf(c.t);if(k>=0){S.box.t=tick;S.box.score=650+(tick*37)%300+k*120;hitRaw(o,c,k?10:8,[BX,GROUND-330]);sfx('colpone');if(curArena==='metro')sfx('vetro');camKick={t:14,x:BX,a:.06}}
    if(c.t===M.release||o.ko){c.grab=0;o.grab=0;if(!o.ko){start(o,'stordito');o.vx=-c.grabS*3}}}
   else if(c.grab){c.grab=0;o.grab=0}}
- if(M.sala==='bil'){if(c.t===1)S.bil.rt=tick+720;const k=M.balls.indexOf(c.t);if(k>=0){S.proj.push({k:'ball',x:c.x+dr*90,y:GROUND-420,vx:dr*12,vy:-3.4,o:c===p1?0:1,col:k,b:0,l:200,h:{dmg:6,kb:k===2?8:3,hs:14,bs:6,proj:1,launch:k===2?9:0}});sfx('swing')}}
+ if(M.sala==='bil'){if(c.t===1)S.bil.rt=tick+720;const k=M.balls.indexOf(c.t);if(k>=0){S.proj.push({k:'ball',dir:1,x:c.x+dr*90,y:GROUND-400,vx:dr*21,vy:0,o:c===p1?0:1,col:k,b:0,l:200,h:{dmg:6,kb:k===2?8:3,hs:14,bs:6,proj:1,launch:k===2?9:0}});sfx('swing')}}
  if(M.sala==='dart'&&c.t===M.dartAt){S.dart.rt=tick+300;const x0=c.x+dr*80,y0=GROUND-450,tx=o.x,ty=GROUND-(o.crouch?300:438)+o.y,n=Math.max(8,Math.abs(tx-x0)/17),g=.1,vy=(ty-y0-.5*g*n*n)/n;S.proj.push({k:'dart',x:x0,y:y0,vx:dr*17,vy,o:c===p1?0:1,l:160,g});sfx('swing')}}
 function salaStep(){const S=INTER.sala,C=S.cab;
  // caduta del cabinato: ruota attorno allo spigolo in basso, accelera con la gravità, sbatte a terra e rimbalza un poco
@@ -40,7 +40,7 @@ function salaStep(){const S=INTER.sala,C=S.cab;
     if(vi.x>lo&&vi.x<hi&&vi.y>-220&&!vi.ko&&!vi.gone&&!invul(vi))damage(vi,by,{dmg:15,kb:6,hs:16,bs:10,launch:7,cab:1,proj:1,unblock:1,pt:'nW'},[vi.x,GROUND-140])}
    C.v=-Math.abs(C.v)*.22;if(Math.abs(C.v)<.004){C.v=0;C.st=2}}}
  // palle e freccette in volo
- for(const P of S.proj){const own=P.o?p2:p1,t=own===p1?p2:p1;P.l--;P.x+=P.vx;P.y+=P.vy;P.vy+=P.k==='dart'?P.g:.18;
+ for(const P of S.proj){const own=P.o?p2:p1,t=own===p1?p2:p1;P.l--;P.x+=P.vx;P.y+=P.vy;P.vy+=P.k==='dart'?P.g:P.dir&&!P.b?0:.18;if(P.dir&&!P.b&&(P.x<40||P.x>AW-40))P.b=1;
   if(P.k==='ball'){if(!P.b&&!t.ko&&!t.gone&&!invul(t)&&Math.abs(P.x-t.x)<70&&P.y>GROUND-(t.crouch?300:470)+t.y&&P.y<GROUND-30+t.y){damage(t,own,P.h,[P.x,P.y]);sfx('legno');P.vx=-P.vx*.25;P.vy=-3;P.b=1}
    if(P.y>GROUND-14){P.y=GROUND-14;if(Math.abs(P.vy)>1.5){P.vy=-P.vy*.45;if(!P.snd){sfx('legno');P.snd=1}}else P.vy=0;P.vx*=.9;P.b=1}}
   else{if(!P.done&&!t.ko&&!t.gone&&!invul(t)&&Math.abs(P.x-t.x)<52){const top=GROUND-(t.crouch?350:490)+t.y,bot=GROUND-(t.crouch?240:380)+t.y;if(P.y>top&&P.y<bot){P.done=1;P.l=0;
@@ -76,7 +76,7 @@ async function buildSala(){const G=new THREE.Group(),Z=SALA.Z;
  // cabinato Pac-Man interattivo (perno sullo spigolo in basso) con il suo schermo
  if(cab){const c=fit(cab,450),P=new THREE.Group();P.add(c);P.position.set(SALA.CABX,0,-280);G.add(P);SALA.cab={P,c};const s=scr(12,282,-38,108,118,-.54,'pac');G.remove(s.m);c.add(s.m);SALA.cab.scr=s}
  if(box){const b=fit(box,520);b.position.set(SALA.BOXX,0,-250);G.add(b);SALA.box=b}
- if(bil){const t=fit(bil,240);t.scale.x*=620/t.userData.w;t.position.set(SALA.BILX,0,-250);G.add(t)}
+ if(bil){const t=fit(bil,240);t.scale.x*=560/t.userData.w;t.position.set(SALA.BILX,0,-250);G.add(t)}
  // bersaglio delle freccette sulla parete
  if(board){const b=fit(board,150);b.position.set(SALA.DARTX,315,-217+Z+75);G.add(b);SALA.board=b}
  SALA.dartModel=dart;
